@@ -1184,8 +1184,7 @@ const MAX_FAST_FALL_SPEED=15;
 const ENERGY_MAX=100;
 const ENERGY_PICKUP_RESTORE=28;
 const ENERGY_RISKY_PICKUP_RESTORE=38;
-const ENERGY_DRAIN_PER_METER=.12;
-const ENERGY_DRAIN_LEVEL_STEP=.008;
+const ENERGY_DRAIN_PER_FRAME=.052;
 const OBSTACLE_TYPES_BY_LEVEL=[
   ["solar","tree"],
   ["solar","tree","mast","house"],
@@ -2122,7 +2121,7 @@ function update(){
     player.grounded = false;
   }
   distanceMeters += gameSpeed * METERS_PER_PIXEL;
-  energy-=gameSpeed*METERS_PER_PIXEL*(ENERGY_DRAIN_PER_METER+currentLevel*ENERGY_DRAIN_LEVEL_STEP);
+  energy-=ENERGY_DRAIN_PER_FRAME;
   if(energy<=0){
     energy=0;
     updateEnergyHud(true);
