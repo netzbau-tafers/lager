@@ -717,6 +717,16 @@ canvas{
   .live-ranking li strong{min-width:0}
 }
 
+.runner-energy-hud{position:absolute;z-index:23;left:12px;top:10px;width:min(230px,42%);padding:9px 11px;border:1px solid rgba(255,255,255,.38);border-radius:13px;background:rgba(13,49,76,.88);color:#fff;box-shadow:0 4px 12px rgba(16,42,67,.20);backdrop-filter:blur(4px)}
+.runner-energy-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font:800 12px/1.1 system-ui,sans-serif;letter-spacing:.04em}
+.runner-energy-track{height:9px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.22)}
+.runner-energy-fill{height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,#45d483,#b8ed5a);transition:width .12s linear,background .2s ease}
+.runner-energy-hud.is-warning .runner-energy-fill{background:linear-gradient(90deg,#f6b943,#ffdc62)}
+.runner-energy-hud.is-critical{border-color:rgba(255,111,111,.85);animation:runner-energy-pulse .8s ease-in-out infinite alternate}
+.runner-energy-hud.is-critical .runner-energy-fill{background:linear-gradient(90deg,#ff5555,#ff9a58)}
+@keyframes runner-energy-pulse{from{box-shadow:0 0 0 rgba(255,75,75,0)}to{box-shadow:0 0 16px rgba(255,75,75,.38)}}
+.runner-energy-hud[hidden]{display:none!important}
+@media(max-width:700px){.runner-energy-hud{left:6px;top:6px;width:min(185px,44%);padding:7px 8px}.runner-energy-head{font-size:11px}.runner-energy-track{height:8px}}
 .runner-game-hud{position:absolute;z-index:23;right:12px;top:10px;display:flex;align-items:center;gap:8px}
 .runner-music-toggle{
   position:static;display:flex;align-items:center;justify-content:center;gap:6px;
@@ -1010,6 +1020,10 @@ canvas{
 
       <p class="runner-rotate-hint" aria-hidden="true">↻ Für ein grösseres Spielfeld das Smartphone quer halten.</p>
       <div class="runner-level-toast" id="runnerLevelToast" role="status" aria-live="polite" hidden></div>
+      <div class="runner-energy-hud" id="runnerEnergyHud" role="group" aria-label="Energieanzeige">
+        <div class="runner-energy-head"><span>⚡ ENERGIE</span><strong id="runnerEnergyValue">100 %</strong></div>
+        <div class="runner-energy-track" id="runnerEnergyTrack" role="progressbar" aria-label="Energie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="runner-energy-fill" id="runnerEnergyFill"></div></div>
+      </div>
       <div class="runner-game-hud">
         <button type="button" id="musicToggle" class="runner-music-toggle" aria-label="Musik stummschalten" aria-pressed="false" title="Musik stummschalten">🎵 <span>Musik</span></button>
         <div class="runner-fullscreen-score" id="fullscreenScore" aria-label="Aktueller Punktestand">
@@ -1022,7 +1036,7 @@ canvas{
       <div id="startOverlay" class="overlay">
         <div class="overlay-box">
           <h2>Start</h2>
-          <p>Springe über Hindernisse und ducke dich unter tiefen Kabeln. Alle 1'000 m wartet eine Spezialbaustelle!</p><p>Smartphone: links ducken, rechts springen · PC: ↓ / S ducken, Leertaste / ↑ springen</p>
+          <p>Springe über Hindernisse, rutsche unter tiefen Kabeln durch und sammle Blitze, um deine Energie zu erhalten. Bei 0 % ist das Spiel vorbei.</p><p>Smartphone: links ducken / schneller fallen, rechts springen · PC: ↓ / S halten = schneller fallen oder rutschen, Leertaste / ↑ springen</p>
           <button type="button" onclick="startGame()">Spiel starten</button>
         </div>
       </div>
@@ -1074,11 +1088,11 @@ canvas{
         <div class="control-tips">
           <div class="tip-card">
             <strong>Steuerung</strong>
-            <span>Smartphone: rechte Spielfeldhälfte springen (halten = hoch), linke Hälfte ducken. PC: Leertaste/↑ springen, ↓/S ducken.</span>
+            <span>Smartphone: rechts springen, links ducken oder im Sprung schneller fallen. PC: Leertaste/↑ springen, ↓/S halten für Schnellabtauchen oder Bodenrutsch.</span>
           </div>
           <div class="tip-card">
             <strong>Ziel</strong>
-            <span>Spring-Duck-Kombinationen, schwingende Kranlasten und Spezialbaustellen alle 1'000 m. Riskante goldene Blitze bringen 75 Punkte.</span>
+            <span>Spring-Duck-Kombinationen, schwingende Kranlasten und Spezialbaustellen alle 1'000 m. Sammle regelmässig Blitze, damit deine Energie nicht auf 0 % fällt. Präzisions-Blitze sind riskanter, laden aber besonders viel Energie auf.</span>
           </div>
         </div>
       </section>
@@ -1133,6 +1147,10 @@ const runnerLevelBadge=document.getElementById("runnerLevelBadge");
 const runnerLevelToast=document.getElementById("runnerLevelToast");
 const fullscreenScoreValue=document.getElementById("fullscreenScoreValue");
 const fullscreenDistanceValue=document.getElementById("fullscreenDistanceValue");
+const runnerEnergyHud=document.getElementById("runnerEnergyHud");
+const runnerEnergyValue=document.getElementById("runnerEnergyValue");
+const runnerEnergyFill=document.getElementById("runnerEnergyFill");
+const runnerEnergyTrack=document.getElementById("runnerEnergyTrack");
 
 let animationId = null;
 let gameRunning = false;
@@ -1161,6 +1179,13 @@ const SPECIAL_EVENT_REWARD=150;
 const RISKY_PICKUP_REWARD=75;
 const DUCK_HEIGHT=20;
 const DUCK_TAP_FRAMES=22;
+const DUCK_FAST_FALL_FRAMES=24;
+const MAX_FAST_FALL_SPEED=15;
+const ENERGY_MAX=100;
+const ENERGY_PICKUP_RESTORE=28;
+const ENERGY_RISKY_PICKUP_RESTORE=38;
+const ENERGY_DRAIN_PER_METER=.09;
+const ENERGY_DRAIN_LEVEL_STEP=.006;
 const OBSTACLE_TYPES_BY_LEVEL=[
   ["solar","tree"],
   ["solar","tree","mast","house"],
@@ -1192,6 +1217,8 @@ let lastWavePattern="";
 let lastWaveDouble=false;
 let duckPressed=false;
 let duckFrames=0;
+let fastFallFrames=0;
+let energy=ENERGY_MAX;
 let nextSpecialAt=SPECIAL_EVENT_EVERY_METERS;
 let specialCounter=0;
 let specialRemaining=new Map();
@@ -1375,6 +1402,7 @@ function pauseGame(){
   if(!gameRunning || gamePaused) return;
   gamePaused = true;
   gameRunning = false;
+  runnerEnergyHud.hidden=true;
   cancelAnimationFrame(animationId);
   player.jumpHolding = false;
   releaseDuck(true);
@@ -1386,6 +1414,8 @@ function resumeGame(){
   if(!gamePaused) return;
   gamePaused = false;
   gameRunning = true;
+  runnerEnergyHud.hidden=false;
+  updateEnergyHud(true);
   lastFrameTime = 0;
   accumulatedTime = 0;
   document.getElementById("pauseOverlay").classList.add("hidden");
@@ -1692,7 +1722,13 @@ function resetGameState(){
   clearedObstacles = 0;
   bonusPoints = 0;
   nextMilestone = 500;
-  pickupDistance = 850;
+  pickupDistance = 1250;
+  energy=ENERGY_MAX;
+  duckPressed=false;
+  duckFrames=0;
+  fastFallFrames=0;
+  runnerEnergyHud.hidden=false;
+  updateEnergyHud(true);
   pickups = [];
   dustParticles = [];
   feedback = null;
@@ -1804,21 +1840,45 @@ function beginDuck(){
   if(player.grounded){
     duckFrames=DUCK_TAP_FRAMES;
     player.jumpHolding=false;
+  }else{
+    // Auch ein kurzer Tastendruck löst einen spürbaren Schnellabtaucher aus.
+    fastFallFrames=DUCK_FAST_FALL_FRAMES;
+    player.jumpHolding=false;
   }
 }
 function releaseDuck(immediate=false){
   duckPressed=false;
-  if(immediate)duckFrames=0;
+  if(immediate){duckFrames=0;fastFallFrames=0;}
 }
 function isPlayerDucking(){
   return player.grounded && duckFrames>0;
 }
 function updateDuck(){
-  if(duckPressed && player.grounded){
-    duckFrames=DUCK_TAP_FRAMES;
-  }else if(duckFrames>0){
-    duckFrames--;
+  if(player.grounded){
+    fastFallFrames=0;
+    if(duckPressed)duckFrames=DUCK_TAP_FRAMES;
+    else if(duckFrames>0)duckFrames--;
+    return;
   }
+  duckFrames=0;
+  if(duckPressed)fastFallFrames=DUCK_FAST_FALL_FRAMES;
+  else if(fastFallFrames>0)fastFallFrames--;
+}
+function updateEnergyHud(force=false){
+  if(!force&&frameCount%6!==0)return;
+  const value=Math.max(0,Math.min(ENERGY_MAX,Math.ceil(energy)));
+  runnerEnergyValue.textContent=value+" %";
+  runnerEnergyFill.style.width=value+"%";
+  runnerEnergyTrack.setAttribute("aria-valuenow",String(value));
+  runnerEnergyTrack.setAttribute("aria-valuetext",value+" Prozent Energie");
+  runnerEnergyHud.classList.toggle("is-warning",value<=35&&value>15);
+  runnerEnergyHud.classList.toggle("is-critical",value<=15);
+}
+function restoreEnergy(amount){
+  const previous=energy;
+  energy=Math.min(ENERGY_MAX,energy+amount);
+  updateEnergyHud(true);
+  return Math.round(energy-previous);
 }
 
 function endGame(){
@@ -1826,6 +1886,7 @@ function endGame(){
   MastRunnerMusic.stop();
   gameRunning = false;
   gamePaused = false;
+  runnerEnergyHud.hidden=true;
   const finalValue = Math.floor(score);
   const qualifiesForLeaderboard = canScoreReachLeaderboard(finalValue);
   finalScoreEl.textContent = finalValue.toLocaleString("de-CH");
@@ -2038,9 +2099,12 @@ function getPlayerHitbox(){
 function update(){
   updateDifficulty();
   updateJumpHold();
+  updateDuck();
   if(!player.grounded && player.coyoteTime > 0) player.coyoteTime--;
   const wasAirborne = !player.grounded;
-  player.vy += gravity;
+  const fallingGravity=fastFallFrames>0&&!player.grounded?gravity*2.7:gravity;
+  player.vy += fallingGravity;
+  if(fastFallFrames>0&&!player.grounded)player.vy=Math.min(player.vy,MAX_FAST_FALL_SPEED);
   player.y += player.vy;
   if(player.y >= groundY){
     player.y = groundY;
@@ -2057,9 +2121,17 @@ function update(){
   }else{
     player.grounded = false;
   }
-  updateDuck();
-
   distanceMeters += gameSpeed * METERS_PER_PIXEL;
+  energy-=gameSpeed*METERS_PER_PIXEL*(ENERGY_DRAIN_PER_METER+currentLevel*ENERGY_DRAIN_LEVEL_STEP);
+  if(energy<=0){
+    energy=0;
+    updateEnergyHud(true);
+    runnerEnergyHud.hidden=true;
+    setFeedback("⚡ Energie aufgebraucht!",90,"#ff8b75");
+    endGame();
+    return;
+  }
+  updateEnergyHud();
   distanceUntilNextObstacle -= gameSpeed;
   pickupDistance -= gameSpeed;
   if(distanceUntilNextObstacle <= 0){
@@ -2136,7 +2208,8 @@ function update(){
        hitbox.y < p.y+p.radius && hitbox.y+hitbox.height > p.y-p.radius){
       const reward=p.reward||POINTS_PER_PICKUP;
       bonusPoints+=reward;
-      setFeedback(p.risk?"⚡ Risiko-Blitz: +"+reward+"!":"⚡ Blitz: +"+reward+"!",74,"#fff1a4");
+      const energyGain=restoreEnergy(p.risk?ENERGY_RISKY_PICKUP_RESTORE:ENERGY_PICKUP_RESTORE);
+      setFeedback(p.risk?"⚡ Präzisions-Blitz: +"+energyGain+" % Energie, +"+reward+" Punkte":"⚡ Blitz: +"+energyGain+" % Energie, +"+reward+" Punkte",74,"#fff1a4");
       playSound(950, 0.15);
       pickups.splice(i,1);
     }else if(p.x < -30){
