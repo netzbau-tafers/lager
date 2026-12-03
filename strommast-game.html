@@ -1020,7 +1020,7 @@ canvas{
 
       <p class="runner-rotate-hint" aria-hidden="true">↻ Für ein grösseres Spielfeld das Smartphone quer halten.</p>
       <div class="runner-level-toast" id="runnerLevelToast" role="status" aria-live="polite" hidden></div>
-      <div class="runner-energy-hud" id="runnerEnergyHud" role="group" aria-label="Energieanzeige">
+      <div class="runner-energy-hud" id="runnerEnergyHud" hidden role="group" aria-label="Energieanzeige">
         <div class="runner-energy-head"><span>⚡ ENERGIE</span><strong id="runnerEnergyValue">100 %</strong></div>
         <div class="runner-energy-track" id="runnerEnergyTrack" role="progressbar" aria-label="Energie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="runner-energy-fill" id="runnerEnergyFill"></div></div>
       </div>
@@ -1184,8 +1184,8 @@ const MAX_FAST_FALL_SPEED=15;
 const ENERGY_MAX=100;
 const ENERGY_PICKUP_RESTORE=28;
 const ENERGY_RISKY_PICKUP_RESTORE=38;
-const ENERGY_DRAIN_PER_METER=.09;
-const ENERGY_DRAIN_LEVEL_STEP=.006;
+const ENERGY_DRAIN_PER_METER=.12;
+const ENERGY_DRAIN_LEVEL_STEP=.008;
 const OBSTACLE_TYPES_BY_LEVEL=[
   ["solar","tree"],
   ["solar","tree","mast","house"],
