@@ -1102,6 +1102,14 @@ canvas{
             <strong>Präzisions-Blitze</strong>
             <span>Die orange umrandeten Spezialblitze erscheinen über niedrigen Hindernissen wie Solarpanels. Sammle sie mit einem gut getimten Sprung ein: Sie sind anspruchsvoller zu erreichen, bringen aber besonders viel Energie und Punkte.</span>
           </div>
+          <div class="tip-card">
+            <strong>Weisse Blitze</strong>
+            <span>Weisse Blitze sind gefährlich: Berührst du sie, bekommst du einen Stromschlag und verlierst sofort 10 % Energie. Ein weisser Leuchteffekt und elektrische Funken zeigen den Treffer an. Gelbe Blitze laden deine Energie weiterhin auf.</span>
+          </div>
+          <div class="tip-card">
+            <strong>Rollende Kabelbobinen</strong>
+            <span>Ab Level 2 rollen Kabelbobinen über den Boden auf dich zu. Springe rechtzeitig darüber, um eine Kollision zu vermeiden.</span>
+          </div>
         </div>
       </section>
     </div>
@@ -1193,6 +1201,9 @@ const ENERGY_MAX=100;
 const ENERGY_PICKUP_RESTORE=28;
 const ENERGY_RISKY_PICKUP_RESTORE=38;
 const ENERGY_DRAIN_PER_FRAME=.042;
+const NEGATIVE_PICKUP_CHANCE=.22;
+const NEGATIVE_PICKUP_DRAIN=10;
+const ELECTRIC_SHOCK_FRAMES=48;
 const OBSTACLE_TYPES_BY_LEVEL=[
   ["solar","tree"],
   ["solar","tree","mast","house"],
@@ -1226,6 +1237,7 @@ let duckPressed=false;
 let duckFrames=0;
 let fastFallFrames=0;
 let energy=ENERGY_MAX;
+let electricShockFrames=0;
 let nextSpecialAt=SPECIAL_EVENT_EVERY_METERS;
 let specialCounter=0;
 let specialRemaining=new Map();
@@ -1292,6 +1304,9 @@ function getObstacleDimensions(type){
   if(type === "wind"){
     width = 34;
     height = 104;
+  }else if(type === "reel"){
+    width = 58;
+    height = 48;
   }else if(type === "solar"){
     width = 44;
     height = 38;
@@ -1377,6 +1392,48 @@ function playSound(frequency = 560, duration = 0.08, wave = "sine"){
   }
 }
 
+function playElectricShockSound(){
+  try{
+    const AudioClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioClass)return;
+    if(!audioContext)audioContext=new AudioClass();
+    const ac=audioContext;
+    if(ac.state==="suspended")ac.resume().catch(()=>{});
+    const now=ac.currentTime;
+
+    // Knackender elektrischer Überschlag.
+    const zap=ac.createOscillator(),zapGain=ac.createGain();
+    zap.type="sawtooth";
+    zap.frequency.setValueAtTime(210,now);
+    zap.frequency.exponentialRampToValueAtTime(58,now+.2);
+    zapGain.gain.setValueAtTime(.075,now);
+    zapGain.gain.exponentialRampToValueAtTime(.001,now+.22);
+    zap.connect(zapGain);zapGain.connect(ac.destination);
+    zap.start(now);zap.stop(now+.23);
+
+    // Kurzer, rauer und deutlich hörbarer Schrei direkt nach dem Stromschlag.
+    const scream=ac.createOscillator(),harmonic=ac.createOscillator();
+    const formant=ac.createBiquadFilter(),screamGain=ac.createGain();
+    scream.type="sawtooth";harmonic.type="triangle";
+    scream.frequency.setValueAtTime(690,now+.09);
+    scream.frequency.exponentialRampToValueAtTime(390,now+.66);
+    harmonic.frequency.setValueAtTime(1035,now+.09);
+    harmonic.frequency.exponentialRampToValueAtTime(585,now+.66);
+    formant.type="bandpass";formant.frequency.setValueAtTime(1050,now+.09);
+    formant.Q.setValueAtTime(2.2,now+.09);
+    screamGain.gain.setValueAtTime(.001,now+.09);
+    screamGain.gain.linearRampToValueAtTime(.052,now+.17);
+    screamGain.gain.setValueAtTime(.044,now+.43);
+    screamGain.gain.exponentialRampToValueAtTime(.001,now+.68);
+    scream.connect(formant);harmonic.connect(formant);
+    formant.connect(screamGain);screamGain.connect(ac.destination);
+    scream.start(now+.09);harmonic.start(now+.09);
+    scream.stop(now+.7);harmonic.stop(now+.7);
+  }catch(error){
+    console.warn("Stromschlag-Sound nicht verfügbar:",error);
+  }
+}
+
 function updateScore(force=false){
   score = Math.floor(distanceMeters / 10) + clearedObstacles * POINTS_PER_OBSTACLE + bonusPoints;
   // DOM-Anzeige nur alle sechs Physikschritte (~10 Hz), Wert selbst ist live.
@@ -1395,7 +1452,8 @@ function updateScore(force=false){
 }
 
 function spawnPickup(){
-  pickups.push({x: canvas.width + 25, y: groundY - 24, radius: 12});
+  const negative=Math.random()<NEGATIVE_PICKUP_CHANCE;
+  pickups.push({x:canvas.width+25,y:groundY-24,radius:12,negative});
 }
 
 function createLandingDust(){
@@ -1731,6 +1789,7 @@ function resetGameState(){
   nextMilestone = 500;
   pickupDistance = 1250;
   energy=ENERGY_MAX;
+  electricShockFrames=0;
   duckPressed=false;
   duckFrames=0;
   fastFallFrames=0;
@@ -2043,7 +2102,7 @@ function createObstacleWave(){
   }
 
   const options=OBSTACLE_TYPES_BY_LEVEL[index].slice();
-  if(index>=1)options.push("cable");
+  if(index>=1)options.push("cable","reel");
   if(index>=2)options.push("hook");
   const unique=options.filter(t=>t!==lastWavePattern);
   let type=(unique.length?unique:options)[
@@ -2147,6 +2206,7 @@ function update(){
     const created=createObstacleWave();
     distanceUntilNextObstacle=getNextObstacleDistance(created);
   }
+  if(electricShockFrames>0)electricShockFrames--;
   if(pickupDistance <= 0){
     // Keine Blitze direkt in hohen Hindernissen platzieren.
     if(!obstacles.some(ob => ob.x > canvas.width-110)){
@@ -2215,6 +2275,21 @@ function update(){
     p.x -= gameSpeed;
     if(hitbox.x < p.x+p.radius && hitbox.x+hitbox.width > p.x-p.radius &&
        hitbox.y < p.y+p.radius && hitbox.y+hitbox.height > p.y-p.radius){
+      if(p.negative){
+        energy=Math.max(0,energy-NEGATIVE_PICKUP_DRAIN);
+        updateEnergyHud(true);
+        electricShockFrames=ELECTRIC_SHOCK_FRAMES;
+        setFeedback("⚡ Stromschlag! -10 % Energie",78,"#ffffff");
+        playElectricShockSound();
+        if(navigator.vibrate)navigator.vibrate([35,25,45]);
+        pickups.splice(i,1);
+        if(energy<=0){
+          runnerEnergyHud.hidden=true;
+          endGame();
+          return;
+        }
+        continue;
+      }
       const reward=p.reward||POINTS_PER_PICKUP;
       bonusPoints+=reward;
       const energyGain=restoreEnergy(p.risk?ENERGY_RISKY_PICKUP_RESTORE:ENERGY_PICKUP_RESTORE);
@@ -2405,7 +2480,29 @@ function drawWheel(cx, cy, r, angle){
   }
 }
 
-function drawPlayer(){ drawSideViewRunner(); }
+function drawElectricShock(){
+  const progress=electricShockFrames/ELECTRIC_SHOCK_FRAMES;
+  const cx=player.x+player.width/2,cy=player.y+player.height/2;
+  ctx.save();ctx.globalAlpha=Math.min(1,progress*1.5);
+  ctx.strokeStyle="#f7fdff";ctx.lineWidth=2.7;ctx.shadowColor="#9deaff";
+  ctx.shadowBlur=reducedMobileEffects.matches?3:13;
+  for(let i=0;i<4;i++){
+    const angle=frameCount*.31+i*Math.PI/2;
+    const sx=cx+Math.cos(angle)*13,sy=cy+Math.sin(angle)*15;
+    const ex=cx+Math.cos(angle+.38)*29,ey=cy+Math.sin(angle+.38)*25;
+    ctx.beginPath();ctx.moveTo(sx,sy);
+    ctx.lineTo(sx+Math.cos(angle+1.1)*7,sy+Math.sin(angle+1.1)*7);
+    ctx.lineTo(ex,ey);ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.ellipse(cx,cy,25+Math.sin(frameCount*.8)*3,34,0,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
+function drawPlayer(){
+  if(electricShockFrames>0&&frameCount%6<3){ctx.save();ctx.globalAlpha=.48;drawSideViewRunner();ctx.restore();}
+  else drawSideViewRunner();
+  if(electricShockFrames>0)drawElectricShock();
+}
 
 function roundedRect(x, y, w, h, r){
   ctx.beginPath();
@@ -2906,7 +3003,26 @@ function drawOverheadHazard(ob){
   }
   ctx.restore();
 }
+function drawCableReel(ob){
+  const x=ob.x,y=ob.y,w=ob.width,h=ob.height;
+  const cy=y+h-16,spin=frameCount*.19;
+  ctx.save();
+  ctx.fillStyle="rgba(30,43,53,.22)";
+  ctx.beginPath();ctx.ellipse(x+w/2,groundY+player.height-2,w*.53,4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#493323";roundedRect(x+10,cy-18,w-20,24,5);ctx.fill();
+  ctx.strokeStyle="#252d34";ctx.lineWidth=2;
+  for(let i=0;i<5;i++){const yy=cy-15+i*4;ctx.beginPath();ctx.moveTo(x+14,yy);ctx.lineTo(x+w-14,yy);ctx.stroke();}
+  for(const cx of [x+13,x+w-13]){
+    ctx.fillStyle="#b8793e";ctx.beginPath();ctx.ellipse(cx,cy,12,22,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#754522";ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle="#e0a76c";ctx.lineWidth=1.5;ctx.beginPath();
+    for(let k=0;k<4;k++){const a=spin+k*Math.PI/2;ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*9,cy+Math.sin(a)*17);}
+    ctx.stroke();ctx.fillStyle="#5d3b25";ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
 function drawObstacle(ob){
+  if(ob.type==="reel"){drawCableReel(ob);return;}
   if(ob.type==="cable"||ob.type==="hook"){
     drawOverheadHazard(ob);
     return;
@@ -2945,6 +3061,13 @@ function drawCollectibles(){
     ctx.save();
     ctx.translate(p.x,p.y);
     ctx.scale(pulse,pulse);
+    if(p.negative){
+      ctx.shadowColor="#ffffff";ctx.shadowBlur=reducedMobileEffects.matches?0:19;
+      ctx.fillStyle="#f8fdff";ctx.strokeStyle="#9de8ff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-2,-15);ctx.lineTo(8,-15);ctx.lineTo(2,-3);
+      ctx.lineTo(10,-3);ctx.lineTo(-8,15);ctx.lineTo(-3,3);ctx.lineTo(-10,3);
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();continue;
+    }
     ctx.shadowColor=p.risk?"#f97316":"#ffc52c";
     ctx.shadowBlur=reducedMobileEffects.matches?0:15;
     if(p.risk){
