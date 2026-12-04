@@ -2231,6 +2231,7 @@ function update(){
   for(let i = obstacles.length-1; i >= 0; i--){
     const ob = obstacles[i];
     ob.x -= gameSpeed+(ob.moving?ob.moveSpeed:0);
+    if(ob.type==="reel")ob.rollAngle=(ob.rollAngle||0)+(gameSpeed+(ob.moving?ob.moveSpeed:0))/22;
     if(ob.type==="hook"){
       // Haken und Last pendeln gemeinsam an der ortsfesten Laufkatze.
       const previousOffset=ob.swingOffset||0;
@@ -3015,20 +3016,34 @@ function drawOverheadHazard(ob){
 }
 function drawCableReel(ob){
   const x=ob.x,y=ob.y,w=ob.width,h=ob.height;
-  const cy=y+h-16,spin=frameCount*.19;
+  const cx=x+w/2,cy=y+h-22,radius=21;
+  const spin=ob.rollAngle||0;
   ctx.save();
-  ctx.fillStyle="rgba(30,43,53,.22)";
-  ctx.beginPath();ctx.ellipse(x+w/2,groundY+player.height-2,w*.53,4,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#493323";roundedRect(x+10,cy-18,w-20,24,5);ctx.fill();
-  ctx.strokeStyle="#252d34";ctx.lineWidth=2;
-  for(let i=0;i<5;i++){const yy=cy-15+i*4;ctx.beginPath();ctx.moveTo(x+14,yy);ctx.lineTo(x+w-14,yy);ctx.stroke();}
-  for(const cx of [x+13,x+w-13]){
-    ctx.fillStyle="#b8793e";ctx.beginPath();ctx.ellipse(cx,cy,12,22,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#754522";ctx.lineWidth=2;ctx.stroke();
-    ctx.strokeStyle="#e0a76c";ctx.lineWidth=1.5;ctx.beginPath();
-    for(let k=0;k<4;k++){const a=spin+k*Math.PI/2;ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*9,cy+Math.sin(a)*17);}
-    ctx.stroke();ctx.fillStyle="#5d3b25";ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  // Schatten direkt unter der rollenden Bobine.
+  ctx.fillStyle="rgba(30,43,53,.24)";
+  ctx.beginPath();ctx.ellipse(cx,groundY+player.height-2,22,4,0,0,Math.PI*2);ctx.fill();
+
+  // Eine einzelne Holz-Bobine in Seitenansicht: keine aufgewickelten
+  // Kabel, keine zweite Scheibe und keine sichtbare Achse.
+  ctx.translate(cx,cy);
+  ctx.rotate(spin);
+  ctx.fillStyle="#a96832";
+  ctx.strokeStyle="#58351f";
+  ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+
+  // Holzsegmente und Maserung drehen sich mit der Bobine.
+  ctx.strokeStyle="#d69a5d";ctx.lineWidth=2;
+  for(let k=0;k<8;k++){
+    const angle=k*Math.PI/4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle)*5,Math.sin(angle)*5);
+    ctx.lineTo(Math.cos(angle)*17,Math.sin(angle)*17);
+    ctx.stroke();
   }
+  ctx.strokeStyle="#754522";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.stroke();
   ctx.restore();
 }
 function drawObstacle(ob){
