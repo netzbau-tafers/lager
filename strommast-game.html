@@ -1401,34 +1401,44 @@ function playElectricShockSound(){
     if(ac.state==="suspended")ac.resume().catch(()=>{});
     const now=ac.currentTime;
 
-    // Knackender elektrischer Überschlag.
+    // Kurzer, knackiger Cartoon-Blitz.
     const zap=ac.createOscillator(),zapGain=ac.createGain();
     zap.type="sawtooth";
-    zap.frequency.setValueAtTime(210,now);
-    zap.frequency.exponentialRampToValueAtTime(58,now+.2);
-    zapGain.gain.setValueAtTime(.075,now);
-    zapGain.gain.exponentialRampToValueAtTime(.001,now+.22);
+    zap.frequency.setValueAtTime(240,now);
+    zap.frequency.exponentialRampToValueAtTime(52,now+.19);
+    zapGain.gain.setValueAtTime(.08,now);
+    zapGain.gain.exponentialRampToValueAtTime(.001,now+.21);
     zap.connect(zapGain);zapGain.connect(ac.destination);
-    zap.start(now);zap.stop(now+.23);
+    zap.start(now);zap.stop(now+.22);
 
-    // Kurzer, rauer und deutlich hörbarer Schrei direkt nach dem Stromschlag.
-    const scream=ac.createOscillator(),harmonic=ac.createOscillator();
-    const formant=ac.createBiquadFilter(),screamGain=ac.createGain();
-    scream.type="sawtooth";harmonic.type="triangle";
-    scream.frequency.setValueAtTime(690,now+.09);
-    scream.frequency.exponentialRampToValueAtTime(390,now+.66);
-    harmonic.frequency.setValueAtTime(1035,now+.09);
-    harmonic.frequency.exponentialRampToValueAtTime(585,now+.66);
-    formant.type="bandpass";formant.frequency.setValueAtTime(1050,now+.09);
-    formant.Q.setValueAtTime(2.2,now+.09);
-    screamGain.gain.setValueAtTime(.001,now+.09);
-    screamGain.gain.linearRampToValueAtTime(.052,now+.17);
-    screamGain.gain.setValueAtTime(.044,now+.43);
-    screamGain.gain.exponentialRampToValueAtTime(.001,now+.68);
-    scream.connect(formant);harmonic.connect(formant);
-    formant.connect(screamGain);screamGain.connect(ac.destination);
-    scream.start(now+.09);harmonic.start(now+.09);
-    scream.stop(now+.7);harmonic.stop(now+.7);
+    // Übertriebener Comic-Schrei: erst ein hohes "Waa!", dann ein
+    // komisches Abrutschen mit leichtem Wackeln der Stimme.
+    const start=now+.075,end=now+.82;
+    const voice=ac.createOscillator(),comic=ac.createOscillator();
+    const wobble=ac.createOscillator(),wobbleDepth=ac.createGain();
+    const formant=ac.createBiquadFilter(),voiceGain=ac.createGain();
+    voice.type="sawtooth";comic.type="triangle";wobble.type="sine";
+    voice.frequency.setValueAtTime(520,start);
+    voice.frequency.exponentialRampToValueAtTime(980,start+.16);
+    voice.frequency.exponentialRampToValueAtTime(310,end);
+    comic.frequency.setValueAtTime(780,start);
+    comic.frequency.exponentialRampToValueAtTime(1470,start+.16);
+    comic.frequency.exponentialRampToValueAtTime(465,end);
+    wobble.frequency.setValueAtTime(8.5,start);
+    wobbleDepth.gain.setValueAtTime(34,start);
+    wobble.connect(wobbleDepth);wobbleDepth.connect(voice.frequency);
+    formant.type="bandpass";
+    formant.frequency.setValueAtTime(1250,start);
+    formant.frequency.exponentialRampToValueAtTime(820,end);
+    formant.Q.setValueAtTime(1.35,start);
+    voiceGain.gain.setValueAtTime(.001,start);
+    voiceGain.gain.linearRampToValueAtTime(.055,start+.09);
+    voiceGain.gain.setValueAtTime(.047,start+.34);
+    voiceGain.gain.exponentialRampToValueAtTime(.001,end);
+    voice.connect(formant);comic.connect(formant);
+    formant.connect(voiceGain);voiceGain.connect(ac.destination);
+    voice.start(start);comic.start(start);wobble.start(start);
+    voice.stop(end+.02);comic.stop(end+.02);wobble.stop(end+.02);
   }catch(error){
     console.warn("Stromschlag-Sound nicht verfügbar:",error);
   }
@@ -2221,6 +2231,7 @@ function update(){
   for(let i = obstacles.length-1; i >= 0; i--){
     const ob = obstacles[i];
     ob.x -= gameSpeed+(ob.moving?ob.moveSpeed:0);
+    if(ob.type==="reel")ob.rollAngle=(ob.rollAngle||0)+(gameSpeed+(ob.moving?ob.moveSpeed:0))/22;
     if(ob.type==="hook"){
       // Haken und Last pendeln gemeinsam an der ortsfesten Laufkatze.
       const previousOffset=ob.swingOffset||0;
@@ -3005,20 +3016,34 @@ function drawOverheadHazard(ob){
 }
 function drawCableReel(ob){
   const x=ob.x,y=ob.y,w=ob.width,h=ob.height;
-  const cy=y+h-16,spin=frameCount*.19;
+  const cx=x+w/2,cy=y+h-22,radius=21;
+  const spin=ob.rollAngle||0;
   ctx.save();
-  ctx.fillStyle="rgba(30,43,53,.22)";
-  ctx.beginPath();ctx.ellipse(x+w/2,groundY+player.height-2,w*.53,4,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#493323";roundedRect(x+10,cy-18,w-20,24,5);ctx.fill();
-  ctx.strokeStyle="#252d34";ctx.lineWidth=2;
-  for(let i=0;i<5;i++){const yy=cy-15+i*4;ctx.beginPath();ctx.moveTo(x+14,yy);ctx.lineTo(x+w-14,yy);ctx.stroke();}
-  for(const cx of [x+13,x+w-13]){
-    ctx.fillStyle="#b8793e";ctx.beginPath();ctx.ellipse(cx,cy,12,22,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#754522";ctx.lineWidth=2;ctx.stroke();
-    ctx.strokeStyle="#e0a76c";ctx.lineWidth=1.5;ctx.beginPath();
-    for(let k=0;k<4;k++){const a=spin+k*Math.PI/2;ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*9,cy+Math.sin(a)*17);}
-    ctx.stroke();ctx.fillStyle="#5d3b25";ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  // Schatten direkt unter der rollenden Bobine.
+  ctx.fillStyle="rgba(30,43,53,.24)";
+  ctx.beginPath();ctx.ellipse(cx,groundY+player.height-2,22,4,0,0,Math.PI*2);ctx.fill();
+
+  // Eine einzelne Holz-Bobine in Seitenansicht: keine aufgewickelten
+  // Kabel, keine zweite Scheibe und keine sichtbare Achse.
+  ctx.translate(cx,cy);
+  ctx.rotate(spin);
+  ctx.fillStyle="#a96832";
+  ctx.strokeStyle="#58351f";
+  ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+
+  // Holzsegmente und Maserung drehen sich mit der Bobine.
+  ctx.strokeStyle="#d69a5d";ctx.lineWidth=2;
+  for(let k=0;k<8;k++){
+    const angle=k*Math.PI/4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle)*5,Math.sin(angle)*5);
+    ctx.lineTo(Math.cos(angle)*17,Math.sin(angle)*17);
+    ctx.stroke();
   }
+  ctx.strokeStyle="#754522";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.stroke();
   ctx.restore();
 }
 function drawObstacle(ob){
