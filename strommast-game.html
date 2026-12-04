@@ -2119,7 +2119,8 @@ function createObstacleWave(){
     Math.floor(Math.random()*(unique.length?unique:options).length)];
   const moving=index>=2&&Math.random()<level.movingChance;
   if(moving)type=index>=3&&Math.random()<Math.min(.72,.30+(index-3)*.08)?"hook":"bagger";
-  const extra=type==="bagger"&&moving?{moving:true,moveSpeed:1.1+Math.random()*1.3}: {};
+  // Bobinen rollen mit derselben Zusatzgeschwindigkeit wie fahrende Bagger.
+  const extra=(type==="bagger"&&moving)||type==="reel"?{moving:true,moveSpeed:1.1+Math.random()*1.3}: {};
   if(type==="hook"){
     extra.swingPhase=0;extra.swingOffset=0;
     extra.moving=true;extra.moveSpeed=0;
