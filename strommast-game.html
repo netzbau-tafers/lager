@@ -1392,6 +1392,48 @@ function playSound(frequency = 560, duration = 0.08, wave = "sine"){
   }
 }
 
+function playElectricShockSound(){
+  try{
+    const AudioClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioClass)return;
+    if(!audioContext)audioContext=new AudioClass();
+    const ac=audioContext;
+    if(ac.state==="suspended")ac.resume().catch(()=>{});
+    const now=ac.currentTime;
+
+    // Knackender elektrischer Überschlag.
+    const zap=ac.createOscillator(),zapGain=ac.createGain();
+    zap.type="sawtooth";
+    zap.frequency.setValueAtTime(210,now);
+    zap.frequency.exponentialRampToValueAtTime(58,now+.2);
+    zapGain.gain.setValueAtTime(.075,now);
+    zapGain.gain.exponentialRampToValueAtTime(.001,now+.22);
+    zap.connect(zapGain);zapGain.connect(ac.destination);
+    zap.start(now);zap.stop(now+.23);
+
+    // Kurzer, rauer und deutlich hörbarer Schrei direkt nach dem Stromschlag.
+    const scream=ac.createOscillator(),harmonic=ac.createOscillator();
+    const formant=ac.createBiquadFilter(),screamGain=ac.createGain();
+    scream.type="sawtooth";harmonic.type="triangle";
+    scream.frequency.setValueAtTime(690,now+.09);
+    scream.frequency.exponentialRampToValueAtTime(390,now+.66);
+    harmonic.frequency.setValueAtTime(1035,now+.09);
+    harmonic.frequency.exponentialRampToValueAtTime(585,now+.66);
+    formant.type="bandpass";formant.frequency.setValueAtTime(1050,now+.09);
+    formant.Q.setValueAtTime(2.2,now+.09);
+    screamGain.gain.setValueAtTime(.001,now+.09);
+    screamGain.gain.linearRampToValueAtTime(.052,now+.17);
+    screamGain.gain.setValueAtTime(.044,now+.43);
+    screamGain.gain.exponentialRampToValueAtTime(.001,now+.68);
+    scream.connect(formant);harmonic.connect(formant);
+    formant.connect(screamGain);screamGain.connect(ac.destination);
+    scream.start(now+.09);harmonic.start(now+.09);
+    scream.stop(now+.7);harmonic.stop(now+.7);
+  }catch(error){
+    console.warn("Stromschlag-Sound nicht verfügbar:",error);
+  }
+}
+
 function updateScore(force=false){
   score = Math.floor(distanceMeters / 10) + clearedObstacles * POINTS_PER_OBSTACLE + bonusPoints;
   // DOM-Anzeige nur alle sechs Physikschritte (~10 Hz), Wert selbst ist live.
@@ -2238,7 +2280,7 @@ function update(){
         updateEnergyHud(true);
         electricShockFrames=ELECTRIC_SHOCK_FRAMES;
         setFeedback("⚡ Stromschlag! -10 % Energie",78,"#ffffff");
-        playSound(125,0.22,"sawtooth");
+        playElectricShockSound();
         if(navigator.vibrate)navigator.vibrate([35,25,45]);
         pickups.splice(i,1);
         if(energy<=0){
