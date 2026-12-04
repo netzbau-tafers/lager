@@ -1094,6 +1094,14 @@ canvas{
             <strong>Ziel</strong>
             <span>Spring-Duck-Kombinationen, schwingende Kranlasten und Spezialbaustellen alle 1'000 m. Sammle regelmässig Blitze, damit deine Energie nicht auf 0 % fällt. Präzisions-Blitze sind riskanter, laden aber besonders viel Energie auf.</span>
           </div>
+          <div class="tip-card">
+            <strong>Energie &amp; Ducken</strong>
+            <span>Die Energie sinkt während des Laufens kontinuierlich. Geducktes Laufen verbraucht doppelt so viel Energie wie normales Laufen. Ducke deshalb gezielt und sammle Blitze, um Energie zurückzugewinnen. Das Schnellabtauchen während eines Sprungs kostet keinen zusätzlichen Energieaufschlag.</span>
+          </div>
+          <div class="tip-card">
+            <strong>Präzisions-Blitze</strong>
+            <span>Die orange umrandeten Spezialblitze erscheinen über niedrigen Hindernissen wie Solarpanels. Sammle sie mit einem gut getimten Sprung ein: Sie sind anspruchsvoller zu erreichen, bringen aber besonders viel Energie und Punkte.</span>
+          </div>
         </div>
       </section>
     </div>
@@ -1952,7 +1960,8 @@ function maybeSpawnRiskyPickup(waveObstacles){
   if(!target)return;
   pickups.push({
     x:target.x+target.width*.55,
-    y:target.y-26, radius:12, reward:RISKY_PICKUP_REWARD, risk:true
+    // Etwas höher platzieren (ca. 20 % mehr Abstand zur Hindernisoberkante).
+    y:target.y-31, radius:12, reward:RISKY_PICKUP_REWARD, risk:true
   });
 }
 
@@ -2121,7 +2130,8 @@ function update(){
     player.grounded = false;
   }
   distanceMeters += gameSpeed * METERS_PER_PIXEL;
-  energy-=ENERGY_DRAIN_PER_FRAME;
+  // Geducktes Laufen kostet doppelt so viel Energie; Schnellabtauchen in der Luft bleibt unverändert.
+  energy-=ENERGY_DRAIN_PER_FRAME*(isPlayerDucking()?2:1);
   if(energy<=0){
     energy=0;
     updateEnergyHud(true);
