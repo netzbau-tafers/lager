@@ -2220,7 +2220,11 @@ function update(){
   const hitbox = getPlayerHitbox();
   for(let i = obstacles.length-1; i >= 0; i--){
     const ob = obstacles[i];
-    ob.x -= gameSpeed+(ob.moving?ob.moveSpeed:0);
+    const obstacleTravel=gameSpeed+(ob.moving?ob.moveSpeed:0);
+    ob.x -= obstacleTravel;
+    // Die Bobine dreht sich proportional zur tatsächlich zurückgelegten Strecke.
+    // Dadurch stimmt die Rollbewegung mit ihrer Annäherung an den Spieler überein.
+    if(ob.type==="reel")ob.rollAngle=(ob.rollAngle||0)+obstacleTravel/22;
     if(ob.type==="hook"){
       // Haken und Last pendeln gemeinsam an der ortsfesten Laufkatze.
       const previousOffset=ob.swingOffset||0;
@@ -3005,20 +3009,51 @@ function drawOverheadHazard(ob){
 }
 function drawCableReel(ob){
   const x=ob.x,y=ob.y,w=ob.width,h=ob.height;
-  const cy=y+h-16,spin=frameCount*.19;
+  const cy=y+h-23;
+  const spin=ob.rollAngle||0;
+  const frontX=x+23,backX=x+43,radius=22;
+
   ctx.save();
-  ctx.fillStyle="rgba(30,43,53,.22)";
-  ctx.beginPath();ctx.ellipse(x+w/2,groundY+player.height-2,w*.53,4,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#493323";roundedRect(x+10,cy-18,w-20,24,5);ctx.fill();
-  ctx.strokeStyle="#252d34";ctx.lineWidth=2;
-  for(let i=0;i<5;i++){const yy=cy-15+i*4;ctx.beginPath();ctx.moveTo(x+14,yy);ctx.lineTo(x+w-14,yy);ctx.stroke();}
-  for(const cx of [x+13,x+w-13]){
-    ctx.fillStyle="#b8793e";ctx.beginPath();ctx.ellipse(cx,cy,12,22,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#754522";ctx.lineWidth=2;ctx.stroke();
-    ctx.strokeStyle="#e0a76c";ctx.lineWidth=1.5;ctx.beginPath();
-    for(let k=0;k<4;k++){const a=spin+k*Math.PI/2;ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*9,cy+Math.sin(a)*17);}
-    ctx.stroke();ctx.fillStyle="#5d3b25";ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  // Weicher Bodenschatten verankert die Bobine sichtbar auf dem Boden.
+  ctx.fillStyle="rgba(30,43,53,.24)";
+  ctx.beginPath();ctx.ellipse(x+w*.52,groundY+player.height-2,31,5,0,0,Math.PI*2);ctx.fill();
+
+  // Kabelpaket und hintere Seitenwange: leichte Perspektive, klare Seitenansicht.
+  ctx.fillStyle="#49301f";
+  ctx.beginPath();
+  ctx.moveTo(frontX,cy-radius+5);ctx.lineTo(backX,cy-radius+2);
+  ctx.lineTo(backX,cy+radius-2);ctx.lineTo(frontX,cy+radius-5);ctx.closePath();ctx.fill();
+  const cableBands=["#6f4328","#9b6238","#754326","#b17a49","#754326"];
+  for(let i=0;i<cableBands.length;i++){
+    const yy=cy-15+i*7;
+    ctx.strokeStyle=cableBands[i];ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(frontX+2,yy);ctx.lineTo(backX-1,yy+1);ctx.stroke();
   }
+  ctx.fillStyle="#a96c3b";
+  ctx.beginPath();ctx.ellipse(backX,cy,7,radius-2,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#704324";ctx.lineWidth=2;ctx.stroke();
+
+  // Vordere Holzscheibe mit Metallrand und kräftigen, mitrotierenden Speichen.
+  ctx.fillStyle="#9b5d32";
+  ctx.beginPath();ctx.arc(frontX,cy,radius,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#593820";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#bd8150";
+  ctx.beginPath();ctx.arc(frontX,cy,radius-4,0,Math.PI*2);ctx.fill();
+  ctx.save();
+  ctx.beginPath();ctx.arc(frontX,cy,radius-5,0,Math.PI*2);ctx.clip();
+  ctx.translate(frontX,cy);ctx.rotate(spin);
+  ctx.strokeStyle="#704326";ctx.lineWidth=4;ctx.lineCap="round";
+  for(let k=0;k<6;k++){
+    const a=k*Math.PI/3;
+    ctx.beginPath();ctx.moveTo(Math.cos(a)*5,Math.sin(a)*5);
+    ctx.lineTo(Math.cos(a)*(radius-7),Math.sin(a)*(radius-7));ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(255,220,172,.65)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,radius-7,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  // Zentraler Achsbolzen.
+  ctx.fillStyle="#4b5054";ctx.beginPath();ctx.arc(frontX,cy,5.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#c5cbd0";ctx.beginPath();ctx.arc(frontX,cy,2.2,0,Math.PI*2);ctx.fill();
   ctx.restore();
 }
 function drawObstacle(ob){
