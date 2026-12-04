@@ -2181,7 +2181,7 @@ function getPlayerHitbox(){
 
 function update(){
   if(startRunInProgress){
-    const targetX=canvas.width/2-player.width/2;
+    const targetX=canvas.width*0.44-player.width/2;
     player.x=Math.min(targetX,player.x+3.2);
     if(player.x>=targetX)startRunInProgress=false;
     return;
