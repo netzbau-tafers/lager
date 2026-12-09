@@ -158,7 +158,7 @@ service cloud.firestore {
         request.resource.data.name.size() <= 120 && request.resource.data.createdAt == request.time;
     }
     function validClearing(d) {
-      return d.keys().hasOnly(['gemeindeId','nummer','abschnitt','stationsnummer','lat','lng','bemerkung','status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt','createdAt']) &&
+      return d.keys().hasOnly(['verschobenVon','gemeindeId','nummer','abschnitt','stationsnummer','lat','lng','bemerkung','status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt','createdAt']) &&
         d.gemeindeId is string && d.gemeindeId.size() > 0 && d.gemeindeId.size() <= 1500 &&
         d.nummer is string && d.nummer.matches('LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}') &&
         d.abschnitt is string && d.abschnitt.size() <= 120 &&
@@ -170,6 +170,13 @@ service cloud.firestore {
         d.finishedName is string && d.finishedName.size() <= 120 &&
         d.updatedAt == request.time;
     }
+    function clearingMoved(d, id) {
+      let sourceId = d.verschobenVon;
+      let source = /databases/$(database)/documents/ausholzen_leitungen/$(sourceId);
+      return sourceId is string && sourceId.matches('[^/]+') && sourceId != id && exists(source) && !existsAfter(source) &&
+        d.diff(get(source).data).affectedKeys().hasOnly(
+          ['verschobenVon','gemeindeId','nummer','abschnitt','stationsnummer','lat','lng','bemerkung','updatedAt']);
+    }
     function clearingOpen(d) {
       return d.status == 'offen' && d.startedBy == null && d.startedName == '' && d.startedAt == null &&
         d.finishedBy == null && d.finishedName == '' && d.finishedAt == null;
@@ -178,11 +185,12 @@ service cloud.firestore {
       allow read: if canRead('ausholzen');
       allow create: if master() && validClearing(request.resource.data) &&
         exists(/databases/$(database)/documents/ausholzen_gemeinden/$(request.resource.data.gemeindeId)) &&
-        clearingOpen(request.resource.data) && request.resource.data.createdAt == request.time;
+        ((!('verschobenVon' in request.resource.data) && clearingOpen(request.resource.data) && request.resource.data.createdAt == request.time) ||
+         ('verschobenVon' in request.resource.data && clearingMoved(request.resource.data, id)));
       allow update: if canWrite('ausholzen') && validClearing(request.resource.data) &&
         (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bemerkung','updatedAt'])) ||
-          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat','lng','bemerkung','stationsnummer','updatedAt'])) ||
+          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat','lng','bemerkung','stationsnummer','abschnitt','updatedAt'])) ||
           (resource.data.status == 'offen' && request.resource.data.status == 'inArbeit' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','updatedAt']) &&
             request.resource.data.startedBy == request.auth.uid && request.resource.data.startedAt == request.time) ||
