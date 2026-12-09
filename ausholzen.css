@@ -59,3 +59,29 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 #locationLine{margin:6px 0 0}
 #locationHint{margin:0;line-height:1.5}
 #clearing #locationText{font-weight:400;width:100%}
+
+/* Three-level navigation: scoped to Ausholzen. */
+#clearing .cl-path{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 14px;font-size:14px;color:#526478}
+#clearing .cl-path button{padding:5px 8px;min-height:36px;border:0;background:transparent;color:#0863cd;font-weight:600;border-radius:6px;text-align:left;overflow-wrap:anywhere}
+#clearing .cl-path button:hover,#clearing .cl-path button:focus-visible{background:#e5f1ff}
+#clearing .cl-path [aria-current="page"]{font-weight:700;color:#19334f;overflow-wrap:anywhere}
+#clearing .cl-path-separator{color:#8795a4}
+#clearing .cl-view-head{align-items:flex-start;gap:12px;background:white;border:1px solid #d5dbe3;border-left:5px solid #0874ef;border-radius:14px;padding:18px 20px;margin-bottom:16px}
+#clearing .cl-view-info{flex:1 1 160px;min-width:0}
+#clearing .cl-view-head h1{overflow-wrap:anywhere;outline-offset:5px}
+#clearing .cl-view-head .cl-level{font-size:12px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;color:#0863cd;margin:0 0 9px}
+#clearing .cl-view-head #subtitle{margin:7px 0 0;line-height:1.5}
+#clearing #back{font-weight:600;color:#0863cd;white-space:nowrap}
+#clearing .cl-choice{border-left-color:#0874ef}
+#clearing .cl-choice .cl-municipality{border:0;padding:5px 2px;gap:8px;font-weight:700;font-size:17px;text-align:left;min-height:44px}
+#clearing .cl-choice .cl-municipality:active{background:#e5f1ff;transform:scale(.99)}
+#clearing .cl-choice-name{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+#clearing .cl-choice-name svg{width:22px;height:22px;flex:none;color:#0863cd}
+#clearing .cl-choice-trailing{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#526478}
+#clearing .cl-choice-trailing svg{width:21px;height:21px;color:#0863cd}
+#clearing #results.cl-enter-forward{animation:cl-forward .2s ease-out}
+#clearing #results.cl-enter-back{animation:cl-back .2s ease-out}
+@keyframes cl-forward{from{opacity:.45;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes cl-back{from{opacity:.45;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:550px){#clearing .cl-view-head{padding:14px}#clearing .cl-view-head h1{font-size:25px}#clearing .cl-path{font-size:13px}#clearing #back{font-size:13px;min-height:40px;padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){#clearing #results.cl-enter-forward,#clearing #results.cl-enter-back{animation:none}#clearing .cl-choice .cl-municipality:active{transform:none}}
