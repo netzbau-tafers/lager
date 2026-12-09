@@ -1,6 +1,6 @@
 # Ausholzen
 
-Neuer Menüpunkt im bestehenden Layout. Der Hauptadministrator legt Gemeinden und LRBT-/LRMT-Abschnitte an; alle anderen Konten haben standardmässig keinen Zugriff. Nur der Hauptadministrator kann in der Benutzerverwaltung Ansicht oder Bearbeitung freigeben. Mitarbeitende mit Bearbeitungsrecht können offene Leitungen übernehmen, ihre eigenen Arbeiten beenden und Bemerkungen speichern. Der Hauptadministrator kann bei Bedarf beenden, zurücksetzen, Standort ändern und Leitungen löschen. Statuswechsel erfolgen per Firestore-Transaktion; ohne Serververbindung sind Transaktionen nicht möglich.
+Neuer Menüpunkt im bestehenden Layout. Der Hauptadministrator legt Gemeinden und LRBT-/LRMT-Abschnitte an; alle anderen Konten haben standardmässig keinen Zugriff. Nur der Hauptadministrator kann in der Benutzerverwaltung Ansicht oder Bearbeitung freigeben. Mitarbeitende mit Bearbeitungsrecht können offene Leitungen übernehmen, ihre eigenen Arbeiten beenden und Bemerkungen speichern. Der Hauptadministrator kann bei Bedarf beenden, zurücksetzen und Standort ändern. Leitungen löschen dürfen nur der Hauptadministrator und Administratoren mit Bearbeitungsrecht für Ausholzen. Statuswechsel erfolgen per Firestore-Transaktion; ohne Serververbindung sind Transaktionen nicht möglich.
 
 Standort optional als Breitengrad, Längengrad (WGS84); Google Maps wird erst bei bewusstem Klick geöffnet. Keine tatsächlichen Gemeinden/Leitungen vorbefüllt. Nur betrieblich freigegebene Koordinaten hinterlegen. Die Statusfarben sind keine elektrische Arbeitsfreigabe.
 
