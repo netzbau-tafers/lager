@@ -198,7 +198,6 @@ function editLine(line){
  for(const key of ['gemeindeId','nummer','stationsnummer','abschnitt','bemerkung']){
   fields[key].value=line[key]??'';
  }
- fields.location.value=line.lat==null?'':line.lat+', '+line.lng;
  $('editLineError').textContent='';
  editDialog.showModal();
 }
@@ -235,7 +234,7 @@ editForm.addEventListener('submit',async event=>{
  try{
   const values={gemeindeId:fields.gemeindeId.value,nummer:normalizeLineNumber(fields.nummer.value),
    stationsnummer:fields.stationsnummer.value.trim(),abschnitt:fields.abschnitt.value.trim(),
-   bemerkung:fields.bemerkung.value.trim(),...locationValue(fields.location.value)};
+   bemerkung:fields.bemerkung.value.trim()};
   if(!/^LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}$/.test(values.nummer))throw Error('Bitte gültige LRBT- oder LRMT-Nummer eingeben.');
   savingLine=true;
   for(const field of fields)field.disabled=true;
