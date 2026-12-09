@@ -36,3 +36,7 @@
 #clearing .cl-admin-panel button{display:flex;justify-content:flex-start;text-align:left;width:100%;border:0;border-radius:6px;padding:10px;white-space:normal}
 #clearing .cl-admin-panel button:not(:disabled):hover{background:#f1f5f9}
 #clearing .cl-admin-panel .cl-delete{color:#a32626}
+
+/* Match existing page typography outside the module, including the shared header. */
+body.ausholzen-page{font-family:Arial,sans-serif;color:#222}
+body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
