@@ -1,4 +1,4 @@
-/* Enhance existing menu nodes without duplicating auth or Firestore listeners. */
+/* Shared navigation and permission-aware personal overview count. */
 (function(){
   'use strict';
   function init(){
@@ -63,6 +63,48 @@
     const section=document.createElement('div');section.className='nt-section';section.textContent='VERWALTUNG';
     const firstAdmin=logbook||report||menu.querySelector('[data-page="logs"], [data-page="profil"]');if(firstAdmin)menu.insertBefore(section,firstAdmin);
     const overview=document.createElement('a');overview.href='meine-uebersicht.html';overview.dataset.page='uebersicht';overview.append(icon('uebersicht'),document.createTextNode('Meine Übersicht'));
+    const overviewBadge=document.createElement('span');overviewBadge.className='nt-overview-count';overviewBadge.hidden=true;
+    Object.assign(overviewBadge.style,{marginLeft:'auto',flexShrink:'0',minWidth:'24px',height:'24px',padding:'0 5px',boxSizing:'border-box',borderRadius:'999px',background:'#0863cd',color:'#fff',font:'700 12px/24px Arial,sans-serif',textAlign:'center'});
+    overview.append(overviewBadge);
+    let countUser=null,countToken=0;
+    function showCount(total){
+      const valid=Number.isSafeInteger(total)&&total>=0;
+      overviewBadge.hidden=!valid;
+      overviewBadge.textContent=valid?String(total):'';
+      overviewBadge.title=valid?total+' Einträge in deiner Übersicht':'';
+      overview.setAttribute('aria-label',valid?'Meine Übersicht – '+total+' Einträge':'Meine Übersicht');
+    }
+    function countFromOverview(){
+      if(!countUser){showCount(null);return;}
+      const ids=['cableCount','siteCount','clearingCount','vehicleCount'];
+      const active=ids.map(id=>document.getElementById(id)).filter(node=>node&&!node.parentElement.hidden);
+      const values=active.map(node=>/^\\d+$/.test(node.textContent.trim())?Number(node.textContent):NaN);
+      showCount(values.every(Number.isSafeInteger)?values.reduce((a,b)=>a+b,0):null);
+    }
+    async function refreshOverviewCount(){
+      const user=countUser,token=++countToken;
+      if(!user){showCount(null);return;}
+      if(current==='meine-uebersicht.html'){countFromOverview();return;}
+      try{
+        const db=firebase.firestore(),uid=user.uid,access=window.LagerAccess,requests=[];
+        const docs=snap=>snap.docs.map(doc=>({...doc.data(),id:doc.id}));
+        if(access.read('kabellager'))requests.push(db.collection('bobinen').where('inGebrauchVonUid','==',uid).where('status','==','In Gebrauch').get().then(s=>docs(s).filter(b=>b.inGebrauchVonUid===uid&&b.status==='In Gebrauch').length));
+        if(access.read('baustellen'))requests.push(db.collection('baustellen').where('createdByUid','==',uid).where('status','==','aktiv').get().then(s=>docs(s).filter(b=>b.createdByUid===uid&&b.status==='aktiv').length));
+        if(access.read('ausholzen'))requests.push(db.collection('ausholzen_leitungen').where('startedBy','==',uid).get().then(s=>docs(s).filter(b=>b.startedBy===uid&&b.status==='inArbeit').length));
+        if(access.read('fahrzeuge'))requests.push(Promise.all([db.collection('fahrzeuge').get(),db.collection('fahrzeug_favoriten').doc(uid).collection('fahrzeuge').get()]).then(([vehicles,favorites])=>{const ids=new Set(favorites.docs.map(doc=>doc.id));return docs(vehicles).filter(v=>ids.has(v.id)||v.active?.uid===uid).length;}));
+        const values=await Promise.all(requests);
+        if(token===countToken&&countUser?.uid===uid&&firebase.auth().currentUser?.uid===uid)showCount(values.reduce((a,b)=>a+b,0));
+      }catch(error){if(token===countToken)showCount(null);}
+    }
+    if(current==='meine-uebersicht.html'){
+      const counts=document.querySelector('.overview-counts');
+      if(counts)new MutationObserver(countFromOverview).observe(counts,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    }
+    if(window.LagerAccess&&typeof firebase!=='undefined'&&typeof firebase.firestore==='function'){
+      window.LagerAccess.onAuthStateChanged(user=>{countUser=user;showCount(null);return refreshOverviewCount();});
+      window.addEventListener('focus',refreshOverviewCount);
+      window.addEventListener('lager-overview-changed',refreshOverviewCount);
+    }
     if(current==='meine-uebersicht.html'){overview.classList.add('active-page');overview.setAttribute('aria-current','page')}
     // Meine Übersicht steht direkt nach der Startseite, vor dem Kabellager.
     const homeLink=menu.querySelector('[data-page="home"]');
@@ -106,7 +148,7 @@
     }
     window.closeMenu=function(){const wasOpen=body.classList.contains('nt-nav-mobile-open');body.classList.remove('nt-nav-mobile-open');menu.classList.remove('open');sync();if(wasOpen&&previousFocus?.isConnected)previousFocus.focus()};
     window.toggleMenu=function(event){event?.stopPropagation();if(mobile.matches){const opening=!body.classList.contains('nt-nav-mobile-open');if(opening)previousFocus=document.activeElement;body.classList.toggle('nt-nav-mobile-open',opening);sync();if(opening)close.focus();else previousFocus?.focus()}else{body.classList.toggle('nt-nav-collapsed');try{localStorage.setItem('lager-navigation-collapsed',String(body.classList.contains('nt-nav-collapsed')))}catch(_){}sync()}};
-    toggle.addEventListener('click',window.toggleMenu);close.addEventListener('click',()=>window.closeMenu());backdrop.addEventListener('click',()=>window.closeMenu());
+    toggle.addEventListener('click',window.toggleMenu);toggle.addEventListener('click',()=>{if(toggle.getAttribute('aria-expanded')==='true')refreshOverviewCount();});close.addEventListener('click',()=>window.closeMenu());backdrop.addEventListener('click',()=>window.closeMenu());
     document.addEventListener('keydown',event=>{
       if(!mobile.matches||!body.classList.contains('nt-nav-mobile-open'))return;
       if(event.key==='Escape'){event.preventDefault();window.closeMenu()}
