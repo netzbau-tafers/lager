@@ -40,7 +40,7 @@
   function showClearing([snapshot,towns],uid){
     const list=document.getElementById('myClearing');list.replaceChildren();
     const names=new Map(towns.docs.map(doc=>[doc.id,doc.data().name]));
-    const entries=snapshot.docs.map(doc=>doc.data()).filter(line=>line.startedBy===uid&&line.status==='inArbeit');
+    const entries=snapshot.docs.map(doc=>({...doc.data(),id:doc.id})).filter(line=>line.startedBy===uid&&line.status==='inArbeit');
     entries.sort((a,b)=>time(a.startedAt)-time(b.startedAt));
     document.getElementById('clearingCount').textContent=String(entries.length);
     if(!entries.length){list.append(text('p','Du hast aktuell keine Leitungen in Arbeit.'));return;}
@@ -52,7 +52,10 @@
       if(line.abschnitt)info.append(text('p','Abschnitt: '+line.abschnitt));
       if(line.bemerkung)info.append(text('p','Bemerkung: '+line.bemerkung));
       info.append(text('p','In Arbeit seit '+date(line.startedAt)),text('span','In Arbeit','overview-badge'));
-      row.append(info);list.append(row);
+      const open=link('ausholzen.html','leitung',line.id,'Leitung öffnen →');
+      open.className='overview-line-link';open.setAttribute('aria-label','Leitung '+(line.nummer||'')+' öffnen');
+      row.classList.add('overview-clickable');row.append(info,open);
+      row.addEventListener('click',event=>{if(!event.target.closest('a')&&!window.getSelection()?.toString())open.click();});list.append(row);
     }
   }
   async function load(){
