@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id),db=firebase.firestore(),auth=firebase.auth(),towns=db.collection('ausholzen_gemeinden'),lines=db.collection('ausholzen_leitungen'),stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 let municipalities=[],items=[],selected=null,subscriptions=[],ready=[false,false],cached=[true,true],busy=false;
 const master=()=>auth.currentUser?.uid===LagerAccess.MASTER;
+const canDelete=()=>LagerAccess.isAdministrator()&&LagerAccess.write('ausholzen');
 const writable=()=>!!auth.currentUser&&LagerAccess.write('ausholzen');
 const online=()=>ready.every(Boolean)&&cached.every(v=>!v);
 const name=()=>String(localStorage.getItem('lagerUsername')||auth.currentUser?.email||'').slice(0,120);
@@ -20,10 +21,12 @@ function adminMenu(x,blocked){
  toggle.setAttribute('aria-label','Weitere Aktionen für '+x.nummer+(x.abschnitt?' · '+x.abschnitt:''));
  const panel=el('div',undefined,'cl-admin-panel');
  const action=(label,fn,cls,disabled=blocked)=>button(label,()=>{menu.open=false;toggle.focus();fn();},cls,disabled);
+ if(master()){
  panel.append(action('Stationsnummer ändern',()=>editStation(x)));
  panel.append(action('Standort ändern',()=>editLocation(x)));
  panel.append(action('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked||x.status==='offen'));
- panel.append(action('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},'cl-delete'));
+ }
+ if(canDelete())panel.append(action('Löschen',()=>{if(canDelete()&&confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},'cl-delete'));
  toggle.addEventListener('click',()=>closeAdminMenus(menu));
  menu.append(toggle,panel);return menu;
 }
@@ -57,7 +60,7 @@ function render(){
    const card=el('article');card.dataset.status=x.status;
    const heading=el('div',undefined,'cl-line-heading');
    heading.append(el('h2',x.nummer+(x.abschnitt?' · '+x.abschnitt:'')));
-   if(master())heading.append(adminMenu(x,blocked));
+   if(master()||canDelete())heading.append(adminMenu(x,blocked));
    card.append(heading);
    if(x.stationsnummer)card.append(el('p','Stationsnummer: '+x.stationsnummer,'cl-meta'));
    card.append(el('p',labels[x.status]));
