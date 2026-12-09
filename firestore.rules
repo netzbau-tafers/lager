@@ -193,7 +193,7 @@ service cloud.firestore {
           (master() && clearingOpen(request.resource.data) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt']))
         );
-      allow delete: if master();
+      allow delete: if master() || (canWrite('ausholzen') && adminAccountBefore(request.auth.uid));
     }
     // Baustellen and archive share documents. Page rights grant access to this shared data.
     match /baustellen/{document} {
