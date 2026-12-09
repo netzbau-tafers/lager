@@ -37,7 +37,21 @@ let selectedStation=null;
 const stationOf=line=>String(line.stationsnummer??'').trim();
 const stationLabel=station=>station||'Ohne Stationsnummer';
 
-function showStations(root,lines,query){
+function appendProgress(card,open,lines){
+ const [offen,inArbeit,erledigt]=counts(lines);
+ open.append(el('span',erledigt+'/'+lines.length+' erledigt ›'));
+ const bar=el('div',undefined,'cl-progress');
+ bar.setAttribute('aria-hidden','true');
+ for(const count of [erledigt,inArbeit]){
+  const segment=el('span');
+  segment.style.width=(lines.length?count/lines.length*100:0)+'%';
+  bar.append(segment);
+ }
+ card.append(open,bar,el('div',offen+' offen · '+inArbeit+' in Arbeit','cl-meta'));
+}
+
+function showStations(root,lines,filtered,query){
+ const matchingLines=new Set(filtered);
  const groups=new Map();
  for(const line of lines){
   const station=stationOf(line);
@@ -51,7 +65,8 @@ function showStations(root,lines,query){
  for(const station of stations){
   const group=groups.get(station);
   const caption=stationLabel(station);
-  if(query&&!caption.toLocaleLowerCase('de-CH').includes(query)&&!group.some(line=>matchesLine(line,query)))continue;
+  const nameMatches=!query||caption.toLocaleLowerCase('de-CH').includes(query);
+  if(!group.some(line=>matchingLines.has(line)&&(nameMatches||matchesLine(line,query))))continue;
   const card=el('article');
   const open=button(caption,()=>{
    selectedStation=station;
@@ -59,8 +74,7 @@ function showStations(root,lines,query){
    tell('');
    render();
   },'cl-municipality');
-  open.append(el('span',group.length+(group.length===1?' Leitung':' Leitungen')+' ›'));
-  card.append(open);
+  appendProgress(card,open,group);
   root.append(card);
  }
 }
@@ -84,13 +98,13 @@ function render(){
  const query=$('search').value.trim().toLocaleLowerCase('de-CH'),root=$('results');root.replaceChildren();
  if(!selected){
  for(const t of municipalities.filter(t=>!query||t.name.toLowerCase().includes(query)||items.some(x=>x.gemeindeId===t.id&&(x.nummer+' '+(x.stationsnummer||'')+' '+x.abschnitt).toLowerCase().includes(query))).sort((a,b)=>a.name.localeCompare(b.name,'de-CH'))){
-  const list=items.filter(x=>x.gemeindeId===t.id),[o,w,d]=counts(list),card=el('article'),open=button(t.name,()=>{selected=t.id;selectedStation=null;$('search').value='';$('type').value='';$('filter').value='';tell('');render();},'cl-municipality');
-  open.append(el('span',d+'/'+list.length+' erledigt ›'));card.append(open);const bar=el('div',undefined,'cl-progress');for(const n of [d,w]){const s=el('span');s.style.width=(list.length?n/list.length*100:0)+'%';bar.append(s);}card.append(bar,el('div',o+' offen · '+w+' in Arbeit','cl-meta'));root.append(card);
+  const list=items.filter(x=>x.gemeindeId===t.id),card=el('article'),open=button(t.name,()=>{selected=t.id;selectedStation=null;$('search').value='';$('type').value='';$('filter').value='';tell('');render();},'cl-municipality');
+  appendProgress(card,open,list);root.append(card);
  }
  }else{
  const filtered=visibleLines.filter(x=>(!$('type').value||x.nummer.startsWith($('type').value))&&(!$('filter').value||x.status===$('filter').value));
  if(!stationOpen){
-  showStations(root,filtered,query);
+  showStations(root,visibleLines,filtered,query);
  }else{
  const matching=filtered.filter(x=>matchesLine(x,query));
  const order={offen:0,inArbeit:1,erledigt:2};
