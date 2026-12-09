@@ -158,10 +158,11 @@ service cloud.firestore {
         request.resource.data.name.size() <= 120 && request.resource.data.createdAt == request.time;
     }
     function validClearing(d) {
-      return d.keys().hasOnly(['gemeindeId','nummer','abschnitt','lat','lng','bemerkung','status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt','createdAt']) &&
+      return d.keys().hasOnly(['gemeindeId','nummer','abschnitt','stationsnummer','lat','lng','bemerkung','status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt','createdAt']) &&
         d.gemeindeId is string && d.gemeindeId.size() > 0 && d.gemeindeId.size() <= 1500 &&
         d.nummer is string && d.nummer.matches('LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}') &&
         d.abschnitt is string && d.abschnitt.size() <= 120 &&
+        d.get('stationsnummer','') is string && d.get('stationsnummer','').size() <= 40 &&
         ((d.lat == null && d.lng == null) || (d.lat is number && d.lng is number && d.lat >= -90 && d.lat <= 90 && d.lng >= -180 && d.lng <= 180)) &&
         d.bemerkung is string && d.bemerkung.size() <= 2000 &&
         d.status in ['offen','inArbeit','erledigt'] &&
@@ -181,7 +182,7 @@ service cloud.firestore {
       allow update: if canWrite('ausholzen') && validClearing(request.resource.data) &&
         (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bemerkung','updatedAt'])) ||
-          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat','lng','bemerkung','updatedAt'])) ||
+          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat','lng','bemerkung','stationsnummer','updatedAt'])) ||
           (resource.data.status == 'offen' && request.resource.data.status == 'inArbeit' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','updatedAt']) &&
             request.resource.data.startedBy == request.auth.uid && request.resource.data.startedAt == request.time) ||
