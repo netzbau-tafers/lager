@@ -1,4 +1,4 @@
-<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausholzen – Lagermanager</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="navigation.css?v=20261005-menu-style"><link rel="stylesheet" href="ausholzen.css?v=4">
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausholzen – Lagermanager</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="navigation.css?v=20261005-menu-style"><link rel="stylesheet" href="ausholzen.css?v=edit-line-1">
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script><script src="zugriffsrechte.js?v=20261209-ausholzen"></script></head>
 <body class="ausholzen-page"><p id="session" role="status">Anmeldung und Berechtigungen werden geprüft …</p><div id="appContent" style="display:none"><div id="dropdownMenu" class="dropdown-menu"><button data-page="home" onclick="location.href='home.html'">Startseite</button><button data-page="index">Kabellager</button><button data-page="baustellen">Baustellenmaterial</button><button data-page="kabelreport">Kabel Report</button><button data-page="archiv">Archiv</button><button data-page="logs">Protokoll</button><button data-page="profil" onclick="location.href='profil.html'">Profil</button><button class="logout-safe" onclick="firebase.auth().signOut().then(()=>location.replace('home.html'))">Abmelden</button></div>
 <main id="clearing"><header class="cl-head"><div><h1>Ausholzen</h1><p id="subtitle">Gemeinde auswählen</p></div><button id="back" hidden>← Gemeinden</button></header>
@@ -8,6 +8,19 @@
 <details id="lineAdmin" class="cl-panel" hidden><summary>＋ Leitung hinzufügen</summary><form id="lineForm"><label>Leitungsnummer (LRBT / LRMT)<input name="nummer" required maxlength="40" placeholder="LRBT-1234"></label><label>Stationsnummer (optional)<input name="stationsnummer" maxlength="40" placeholder="z. B. 01234"></label><label>Abschnitt (optional)<input name="abschnitt" maxlength="120"></label><label>Standort (optional, Breitengrad und Längengrad)<input name="location" placeholder="46.8, 7.2"></label><button class="cl-primary">Hinzufügen</button></form></details>
 <p id="feedback" role="status" aria-live="polite"></p><p id="connection" role="status"></p><section id="results" aria-label="Gemeinden und Leitungen"></section>
 <template id="locationIcon"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></template>
+<dialog id="editLineDialog" aria-labelledby="editLineTitle">
+  <form id="editLineForm">
+    <header><h2 id="editLineTitle">Leitung bearbeiten</h2></header>
+    <label>Gemeinde<select name="gemeindeId" required></select></label>
+    <label>Leitungsnummer (LRBT / LRMT)<input name="nummer" maxlength="40" required></label>
+    <label>Station<input name="stationsnummer" maxlength="40"></label>
+    <label>Abschnitt<input name="abschnitt" maxlength="120"></label>
+    <label>Standort (Breitengrad, Längengrad)<input name="location" placeholder="46.8, 7.2"></label>
+    <label>Bemerkung<textarea name="bemerkung" rows="3" maxlength="2000"></textarea></label>
+    <p id="editLineError" role="alert"></p>
+    <footer><button id="editLineCancel" type="button">Abbrechen</button><button type="submit" class="cl-primary">Speichern</button></footer>
+  </form>
+</dialog>
 <dialog id="noteDialog" aria-labelledby="noteTitle" aria-describedby="noteLine">
   <form id="noteForm">
     <header><h2 id="noteTitle">Bemerkung bearbeiten</h2><p id="noteLine" class="cl-meta"></p></header>
@@ -25,4 +38,4 @@
   appId: "1:389541837675:web:db580ce67c57a9a16dea2e",
   measurementId: "G-B5MJGD3108"
 };
-firebase.initializeApp(firebaseConfig);</script><script src="ausholzen.js?v=4"></script><script src="navigation.js?v=20261209-ausholzen"></script></body></html>
+firebase.initializeApp(firebaseConfig);</script><script src="ausholzen.js?v=edit-line-1"></script><script src="navigation.js?v=20261209-ausholzen"></script></body></html>
