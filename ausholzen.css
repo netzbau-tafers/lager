@@ -1,0 +1,25 @@
+/* Only the new module; shared navigation remains unchanged. */
+#clearing{font-family:Arial,sans-serif;color:#19334f;max-width:1100px;margin:auto}
+#clearing *{box-sizing:border-box}#clearing [hidden]{display:none!important}
+#clearing h1{font-size:28px;margin:0}#clearing h2{font-size:19px;margin:0;overflow-wrap:anywhere}#clearing p{overflow-wrap:anywhere}
+#clearing .cl-head,#clearing .cl-tools,#clearing .cl-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#clearing .cl-head{justify-content:space-between}#clearing .cl-head p{margin:8px 0 16px;color:#526478}
+#clearing .cl-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+#clearing .cl-stats div,#clearing .cl-panel,#clearing article{background:white;border:1px solid #d5dbe3;border-radius:12px;padding:14px}
+#clearing .cl-stats strong{display:block;font-size:24px;margin-top:6px}#workCount{color:#a85b00}#doneCount{color:#247445}
+#clearing .cl-tools{margin:16px 0}#clearing .cl-tools input{flex:1 1 220px}
+#clearing input,#clearing select,#clearing textarea,#clearing button,#clearing .cl-link{font:inherit;border:1px solid #b8c8d7;border-radius:8px;padding:10px 12px;min-height:44px;max-width:100%}
+#clearing input,#clearing textarea,#clearing select{background:white;color:#19334f;min-width:0}
+#clearing button,#clearing .cl-link{background:white;color:#19334f;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#clearing button:disabled{opacity:.5;cursor:not-allowed}
+#clearing .cl-primary{background:#153352;color:white;border-color:#153352}
+#clearing .cl-start{background:#b45e00;color:white;border-color:#b45e00}
+#clearing .cl-finish{background:#247445;color:white;border-color:#247445}
+#clearing .cl-panel{margin:10px 0}#clearing summary{cursor:pointer;font-weight:bold;padding:6px 0}
+#clearing form{display:grid;gap:10px;margin-top:10px}#clearing label{display:grid;gap:5px}#clearing textarea{width:100%;resize:vertical}
+#clearing #results{display:grid;gap:10px}#clearing article{border-left:5px solid #8795a4;min-width:0}
+#clearing article[data-status="inArbeit"]{border-left-color:#e58c22;background:#fff8ed}#clearing article[data-status="erledigt"]{border-left-color:#299452;background:#f1faf3}
+#clearing .cl-municipality{width:100%;justify-content:space-between;text-align:left;flex-wrap:wrap;gap:8px}
+#clearing .cl-progress{height:8px;border-radius:8px;background:#e2e8f0;display:flex;overflow:hidden;margin:10px 0}#clearing .cl-progress span:first-child{background:#299452}#clearing .cl-progress span+span{background:#e58c22}
+#clearing .cl-note,#clearing .cl-meta{font-size:14px;color:#526478}#clearing #connection{color:#975600}#clearing #feedback[data-error="true"]{color:#a32626}
+@media(max-width:550px){#clearing .cl-stats div{padding:10px;font-size:13px}#clearing .cl-stats strong{font-size:21px}#clearing .cl-tools select{flex:1 1 130px}#clearing .cl-actions>*{flex:1 1 auto}}

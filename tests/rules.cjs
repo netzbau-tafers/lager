@@ -21,6 +21,23 @@ const levels=value=>Object.fromEntries(areas.map(key=>[key,value]));
   await setRights({...levels('none'),archiv:'view'});await assertSucceeds(getDoc(doc(worker,'baustellen/b')));await assertFails(deleteDoc(doc(worker,'baustellen/b')));await assertFails(getDoc(doc(worker,'bobinen/a')));
   await setRights({...levels('none'),kabelreport:'view'});await assertSucceeds(getDoc(doc(worker,'logs/a')));await assertSucceeds(getDoc(doc(worker,'kabel_report_snapshots/a')));await assertFails(updateDoc(doc(worker,'kabel_report_snapshots/a'),{test:true}));
   await setRights({...levels('edit'),materialvorlagen:'edit'});for(const path of ['bobinen/a','baustellen/a','baustellen_material/a','material_vorlagen/a','kabel_report_snapshots/a','gespart_tarife/a'])await assertSucceeds(updateDoc(doc(worker,path),{test:true}));await assertFails(updateDoc(doc(worker,'logs/a'),{test:true}));await assertSucceeds(deleteDoc(doc(worker,'baustellen/b')));
+  // Ausholzen: default deny, explicit grant and ownership.
+  const clearingPath='ausholzen_leitungen/test';
+  await assertSucceeds(setDoc(doc(master,'ausholzen_gemeinden/test'),{name:'Testgemeinde',createdAt:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(master,clearingPath),{gemeindeId:'test',nummer:'LRBT-123',abschnitt:'',lat:null,lng:null,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,updatedAt:serverTimestamp(),createdAt:serverTimestamp()}));
+  for(const db of [anon,other,worker]){await assertFails(getDoc(doc(db,clearingPath)));await assertFails(getDocs(collection(db,'ausholzen_gemeinden')));}
+  await setRights({...levels('none'),ausholzen:'view'});
+  await assertSucceeds(getDoc(doc(worker,clearingPath)));
+  await assertFails(updateDoc(doc(worker,clearingPath),{bemerkung:'Verboten',updatedAt:serverTimestamp()}));
+  await setRights({...levels('none'),ausholzen:'edit'});
+  await assertSucceeds(updateDoc(doc(worker,clearingPath),{bemerkung:'Test',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(worker,clearingPath),{status:'erledigt',finishedBy:'worker',finishedName:'Max',finishedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(worker,clearingPath),{status:'inArbeit',startedBy:'other',startedName:'Max',startedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(worker,clearingPath),{status:'inArbeit',startedBy:'worker',startedName:'Max',startedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(worker,clearingPath),{status:'erledigt',finishedBy:'worker',finishedName:'Max',finishedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await assertFails(deleteDoc(doc(worker,clearingPath)));
+  await assertSucceeds(deleteDoc(doc(master,clearingPath)));
+  await setRights({...levels('edit'),materialvorlagen:'edit'});
   // Stangenlager: explicit opt-in, no read/write escalation, no reservation overwrite.
   const itemPath='stangenlager/test';
   const item=()=>({name:'BVK',infos:'Occasion',image:'data:image/jpeg;base64,AAAA',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),reservation:null});

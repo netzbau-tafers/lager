@@ -1,0 +1,69 @@
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),db=firebase.firestore(),auth=firebase.auth(),towns=db.collection('ausholzen_gemeinden'),lines=db.collection('ausholzen_leitungen'),stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+let municipalities=[],items=[],selected=null,subscriptions=[],ready=[false,false],cached=[true,true],busy=false;
+const master=()=>auth.currentUser?.uid===LagerAccess.MASTER;
+const writable=()=>!!auth.currentUser&&LagerAccess.write('ausholzen');
+const online=()=>ready.every(Boolean)&&cached.every(v=>!v);
+const name=()=>String(localStorage.getItem('lagerUsername')||auth.currentUser?.email||'').slice(0,120);
+const labels={offen:'Offen',inArbeit:'In Arbeit',erledigt:'✓ Erledigt'};
+const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
+function button(label,fn,cls,disabled=false){const b=el('button',label,cls);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
+function tell(message,error=false){$('feedback').textContent=message;$('feedback').dataset.error=String(error);}
+function date(t){return t?.toDate? t.toDate().toLocaleString('de-CH'):'';}
+function counts(list){return ['offen','inArbeit','erledigt'].map(s=>list.filter(x=>x.status===s).length);}
+function locationValue(value){if(!value.trim())return {lat:null,lng:null};const parts=value.trim().split(/\s*[,;]\s*/);if(parts.length!==2||parts.some(x=>!x||!Number.isFinite(Number(x))))throw Error('Bitte Breitengrad, Längengrad eingeben.');const [lat,lng]=parts.map(Number);if(Math.abs(lat)>90||Math.abs(lng)>180)throw Error('Ungültige Koordinaten.');return {lat,lng};}
+function render(){
+ const town=municipalities.find(t=>t.id===selected);if(selected&&!town)selected=null;
+ const scoped=selected?items.filter(x=>x.gemeindeId===selected):items;
+ const [a,b,c]=counts(scoped);$('openCount').textContent=a;$('workCount').textContent=b;$('doneCount').textContent=c;
+ $('subtitle').textContent=town?.name||'Gemeinde auswählen';$('back').hidden=!selected;$('type').hidden=!selected;$('filter').hidden=!selected;
+ $('municipalityAdmin').hidden=!master()||!!selected;$('lineAdmin').hidden=!master()||!selected;
+ $('connection').textContent=online()?'':'Daten werden geladen oder Verbindung fehlt. Änderungen erst bei aktiver Verbindung möglich.';
+ const blocked=busy||!online();for(const form of [$('municipalityForm'),$('lineForm')])form.querySelector('button').disabled=blocked;
+ const query=$('search').value.trim().toLocaleLowerCase('de-CH'),root=$('results');root.replaceChildren();
+ if(!selected){
+ for(const t of municipalities.filter(t=>!query||t.name.toLowerCase().includes(query)||items.some(x=>x.gemeindeId===t.id&&(x.nummer+' '+x.abschnitt).toLowerCase().includes(query))).sort((a,b)=>a.name.localeCompare(b.name,'de-CH'))){
+  const list=items.filter(x=>x.gemeindeId===t.id),[o,w,d]=counts(list),card=el('article'),open=button(t.name,()=>{selected=t.id;$('search').value='';$('type').value='';$('filter').value='';tell('');render();},'cl-municipality');
+  open.append(el('span',d+'/'+list.length+' erledigt ›'));card.append(open);const bar=el('div',undefined,'cl-progress');for(const n of [d,w]){const s=el('span');s.style.width=(list.length?n/list.length*100:0)+'%';bar.append(s);}card.append(bar,el('div',o+' offen · '+w+' in Arbeit','cl-meta'));root.append(card);
+ }
+ }else{
+ const filtered=scoped.filter(x=>(!query||(x.nummer+' '+x.abschnitt+' '+x.bemerkung).toLowerCase().includes(query))&&(!$('type').value||x.nummer.startsWith($('type').value))&&(!$('filter').value||x.status===$('filter').value));
+ const order={offen:0,inArbeit:1,erledigt:2};
+ for(const type of ['LRBT','LRMT']){
+  const group=filtered.filter(x=>x.nummer.startsWith(type)).sort((a,b)=>order[a.status]-order[b.status]||a.nummer.localeCompare(b.nummer,'de-CH',{numeric:true})||a.abschnitt.localeCompare(b.abschnitt));
+  if(!group.length)continue;root.append(el('h2',type==='LRBT'?'Niederspannung (LRBT)':'Mittelspannung (LRMT)'));
+  for(const x of group){
+   const card=el('article');card.dataset.status=x.status;card.append(el('h2',x.nummer+(x.abschnitt?' · '+x.abschnitt:'')),el('p',labels[x.status]));
+   if(x.startedAt)card.append(el('p','Begonnen: '+x.startedName+' · '+date(x.startedAt),'cl-meta'));
+   if(x.finishedAt)card.append(el('p','Beendet: '+x.finishedName+' · '+date(x.finishedAt),'cl-meta'));
+   if(x.bemerkung)card.append(el('p','Bemerkung: '+x.bemerkung));
+   const actions=el('div',undefined,'cl-actions');
+   if(writable()){
+    if(x.status==='offen')actions.append(button('In Arbeit',()=>transition(x,'inArbeit'),'cl-start',blocked));
+    if(x.status==='inArbeit'&&(master()||x.startedBy===auth.currentUser.uid))actions.append(button('Beenden',()=>transition(x,'erledigt'),'cl-finish',blocked));
+    actions.append(button('Bemerkung',()=>editNote(x),undefined,blocked));
+   }
+   if(Number.isFinite(x.lat)&&Number.isFinite(x.lng)){const link=el('a','Standort öffnen','cl-link');link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.lat+','+x.lng);link.target='_blank';link.rel='noopener noreferrer';actions.append(link);}
+   if(master()){
+    actions.append(button('Standort ändern',()=>editLocation(x),undefined,blocked));
+    if(x.status!=='offen')actions.append(button('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked));
+    actions.append(button('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},undefined,blocked));
+   }
+   card.append(actions);root.append(card);
+  }
+ }
+ }
+ if(!root.children.length)root.append(el('p',ready.every(Boolean)?'Keine Einträge gefunden.':'Daten werden geladen …'));
+}
+async function operate(fn){if(busy||!writable()||!online())return;busy=true;tell('Wird gespeichert …');render();try{await fn();tell('Gespeichert.');}catch(e){tell(e.code==='permission-denied'?'Keine Berechtigung oder Firestore-Regeln noch nicht veröffentlicht.':e.message||'Speichern fehlgeschlagen.',true);}finally{busy=false;render();}}
+function transition(x,next){return operate(()=>db.runTransaction(async tx=>{const ref=lines.doc(x.id),snap=await tx.get(ref);if(!snap.exists||snap.data().status!==x.status)throw Error('Status wurde inzwischen geändert.');const d=snap.data(),patch={status:next,updatedAt:stamp()};if(next==='inArbeit'&&d.status==='offen')Object.assign(patch,{startedBy:auth.currentUser.uid,startedName:name(),startedAt:stamp()});else if(next==='erledigt'&&d.status==='inArbeit'&&(master()||d.startedBy===auth.currentUser.uid))Object.assign(patch,{finishedBy:auth.currentUser.uid,finishedName:name(),finishedAt:stamp()});else if(next==='offen'&&master())Object.assign(patch,{startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null});else throw Error('Statuswechsel nicht erlaubt.');tx.update(ref,patch);}));}
+function updateField(x,patch){return operate(()=>db.runTransaction(async tx=>{const ref=lines.doc(x.id),snap=await tx.get(ref);if(!snap.exists)throw Error('Leitung wurde gelöscht.');const d=snap.data();if(Object.keys(patch).some(k=>d[k]!==x[k]))throw Error('Eintrag wurde inzwischen geändert. Bitte erneut öffnen.');tx.update(ref,{...patch,updatedAt:stamp()});}));}
+function editNote(x){const v=prompt('Bemerkung zu '+x.nummer,x.bemerkung||'');if(v===null)return;if(v.trim().length>2000){tell('Maximal 2000 Zeichen.',true);return;}updateField(x,{bemerkung:v.trim()});}
+function editLocation(x){const v=prompt('Breitengrad, Längengrad (leer = entfernen)',x.lat==null?'':x.lat+', '+x.lng);if(v===null)return;try{updateField(x,locationValue(v));}catch(e){tell(e.message,true);}}
+$('back').addEventListener('click',()=>{selected=null;$('search').value='';tell('');render();});
+for(const id of ['search','type','filter'])$(id).addEventListener(id==='search'?'input':'change',render);
+$('municipalityForm').addEventListener('submit',e=>{e.preventDefault();if(!master())return;const form=e.currentTarget,n=form.elements.name.value.trim();if(!n)return;const id=encodeURIComponent(n.normalize('NFC').toLowerCase());operate(async()=>{await db.runTransaction(async tx=>{const ref=towns.doc(id);if((await tx.get(ref)).exists)throw Error('Gemeinde existiert bereits.');tx.set(ref,{name:n,createdAt:stamp()});});form.reset();});});
+$('lineForm').addEventListener('submit',e=>{e.preventDefault();if(!master()||!selected)return;const form=e.currentTarget,nummer=form.elements.nummer.value.trim().toUpperCase().replace(/^LR(BT|MT)\s*[- ]?\s*/,'LR$1-'),abschnitt=form.elements.abschnitt.value.trim(),gemeindeId=selected;let coords;try{if(!/^LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}$/.test(nummer))throw Error('Bitte gültige LRBT- oder LRMT-Nummer eingeben.');coords=locationValue(form.elements.location.value);}catch(err){tell(err.message,true);return;}const id=encodeURIComponent(JSON.stringify([gemeindeId,nummer,abschnitt.toLowerCase()]));if(id.length>1500){tell('Abschnittsbezeichnung zu lang.',true);return;}operate(async()=>{await db.runTransaction(async tx=>{const ref=lines.doc(id);if((await tx.get(ref)).exists)throw Error('Leitung und Abschnitt existieren bereits.');tx.set(ref,{gemeindeId,nummer,abschnitt,...coords,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,createdAt:stamp(),updatedAt:stamp()});});form.reset();});});
+LagerAccess.onAuthStateChanged(user=>{subscriptions.forEach(fn=>fn());subscriptions=[];municipalities=[];items=[];selected=null;ready=[false,false];cached=[true,true];$('appContent').style.display='none';$('results').replaceChildren();if(!user){location.replace('home.html');return;}if(!LagerAccess.read('ausholzen'))return;$('session').hidden=true;$('appContent').style.display='block';render();for(const [i,ref] of [towns,lines].entries()){subscriptions.push(ref.onSnapshot({includeMetadataChanges:true},snap=>{const data=snap.docs.map(d=>({id:d.id,...d.data()}));if(i===0)municipalities=data;else items=data;ready[i]=true;cached[i]=snap.metadata.fromCache;render();},()=>{ready[i]=false;cached[i]=true;if(i===0)municipalities=[];else items=[];tell('Daten konnten nicht geladen werden. Bitte Verbindung und Firestore-Regeln prüfen.',true);render();}));}});
+})();
