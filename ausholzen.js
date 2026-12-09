@@ -9,6 +9,25 @@ const name=()=>String(localStorage.getItem('lagerUsername')||auth.currentUser?.e
 const labels={offen:'Offen',inArbeit:'In Arbeit',erledigt:'✓ Erledigt'};
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 function button(label,fn,cls,disabled=false){const b=el('button',label,cls);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
+function closeAdminMenus(except=null,restoreFocus=false){
+ for(const menu of document.querySelectorAll('#clearing .cl-admin-menu[open]')){
+  if(menu===except)continue;
+  menu.open=false;if(restoreFocus)menu.querySelector('summary').focus();
+ }
+}
+function adminMenu(x,blocked){
+ const menu=el('details',undefined,'cl-admin-menu'),toggle=el('summary','⋮');
+ toggle.setAttribute('aria-label','Weitere Aktionen für '+x.nummer+(x.abschnitt?' · '+x.abschnitt:''));
+ const panel=el('div',undefined,'cl-admin-panel');
+ const action=(label,fn,cls,disabled=blocked)=>button(label,()=>{menu.open=false;toggle.focus();fn();},cls,disabled);
+ panel.append(action('Standort ändern',()=>editLocation(x)));
+ panel.append(action('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked||x.status==='offen'));
+ panel.append(action('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},'cl-delete'));
+ toggle.addEventListener('click',()=>closeAdminMenus(menu));
+ menu.append(toggle,panel);return menu;
+}
+document.addEventListener('click',event=>{if(!event.target.closest('#clearing .cl-admin-menu'))closeAdminMenus();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.querySelector('#clearing .cl-admin-menu[open]')){event.preventDefault();closeAdminMenus(null,true);}});
 function tell(message,error=false){$('feedback').textContent=message;$('feedback').dataset.error=String(error);}
 function date(t){return t?.toDate? t.toDate().toLocaleString('de-CH'):'';}
 function counts(list){return ['offen','inArbeit','erledigt'].map(s=>list.filter(x=>x.status===s).length);}
@@ -34,7 +53,11 @@ function render(){
   const group=filtered.filter(x=>x.nummer.startsWith(type)).sort((a,b)=>order[a.status]-order[b.status]||a.nummer.localeCompare(b.nummer,'de-CH',{numeric:true})||a.abschnitt.localeCompare(b.abschnitt));
   if(!group.length)continue;root.append(el('h2',type==='LRBT'?'Niederspannung (LRBT)':'Mittelspannung (LRMT)'));
   for(const x of group){
-   const card=el('article');card.dataset.status=x.status;card.append(el('h2',x.nummer+(x.abschnitt?' · '+x.abschnitt:'')),el('p',labels[x.status]));
+   const card=el('article');card.dataset.status=x.status;
+   const heading=el('div',undefined,'cl-line-heading');
+   heading.append(el('h2',x.nummer+(x.abschnitt?' · '+x.abschnitt:'')));
+   if(master())heading.append(adminMenu(x,blocked));
+   card.append(heading,el('p',labels[x.status]));
    if(x.startedAt)card.append(el('p','Begonnen: '+x.startedName+' · '+date(x.startedAt),'cl-meta'));
    if(x.finishedAt)card.append(el('p','Beendet: '+x.finishedName+' · '+date(x.finishedAt),'cl-meta'));
    if(x.bemerkung)card.append(el('p','Bemerkung: '+x.bemerkung));
@@ -45,11 +68,6 @@ function render(){
     actions.append(button('Bemerkung',()=>editNote(x),undefined,blocked));
    }
    if(Number.isFinite(x.lat)&&Number.isFinite(x.lng)){const link=el('a','Standort öffnen','cl-link');link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.lat+','+x.lng);link.target='_blank';link.rel='noopener noreferrer';actions.append(link);}
-   if(master()){
-    actions.append(button('Standort ändern',()=>editLocation(x),undefined,blocked));
-    if(x.status!=='offen')actions.append(button('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked));
-    actions.append(button('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},undefined,blocked));
-   }
    card.append(actions);root.append(card);
   }
  }

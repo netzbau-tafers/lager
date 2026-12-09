@@ -23,3 +23,16 @@
 #clearing .cl-progress{height:8px;border-radius:8px;background:#e2e8f0;display:flex;overflow:hidden;margin:10px 0}#clearing .cl-progress span:first-child{background:#299452}#clearing .cl-progress span+span{background:#e58c22}
 #clearing .cl-note,#clearing .cl-meta{font-size:14px;color:#526478}#clearing #connection{color:#975600}#clearing #feedback[data-error="true"]{color:#a32626}
 @media(max-width:550px){#clearing .cl-stats div{padding:10px;font-size:13px}#clearing .cl-stats strong{font-size:21px}#clearing .cl-tools select{flex:1 1 130px}#clearing .cl-actions>*{flex:1 1 auto}}
+
+/* Line-specific administrator disclosure; no changes to the global navigation. */
+#clearing .cl-line-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#clearing .cl-line-heading h2{min-width:0;flex:1;padding-top:10px}
+#clearing .cl-admin-menu{position:relative;flex:0 0 auto}
+#clearing .cl-admin-menu summary{display:flex;align-items:center;justify-content:center;list-style:none;width:44px;min-height:44px;padding:0;border:1px solid #b8c8d7;border-radius:8px;background:white;color:#19334f;font-size:26px;line-height:1}
+#clearing .cl-admin-menu summary::-webkit-details-marker{display:none}
+#clearing .cl-admin-menu summary:focus-visible{outline:3px solid #3788ea;outline-offset:2px}
+#clearing .cl-admin-menu[open] summary{background:#e5f1ff}
+#clearing .cl-admin-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:10;min-width:190px;max-width:calc(100vw - 64px);padding:6px;background:white;border:1px solid #d5dbe3;border-radius:10px;box-shadow:0 5px 18px #15335226}
+#clearing .cl-admin-panel button{display:flex;justify-content:flex-start;text-align:left;width:100%;border:0;border-radius:6px;padding:10px;white-space:normal}
+#clearing .cl-admin-panel button:not(:disabled):hover{background:#f1f5f9}
+#clearing .cl-admin-panel .cl-delete{color:#a32626}
