@@ -59,7 +59,7 @@ function render(){
    heading.append(el('h2',x.nummer+(x.abschnitt?' · '+x.abschnitt:'')));
    if(master())heading.append(adminMenu(x,blocked));
    card.append(heading);
-   if(x.stationsnummer)card.append(el('p','Stationsnummer: '+x.stationsnummer,'cl-meta'));
+   if(x.stationsnummer)card.append(el('p',x.stationsnummer,'cl-meta'));
    card.append(el('p',labels[x.status]));
    if(x.startedAt)card.append(el('p','Begonnen: '+x.startedName+' · '+date(x.startedAt),'cl-meta'));
    if(x.finishedAt)card.append(el('p','Beendet: '+x.finishedName+' · '+date(x.finishedAt),'cl-meta'));
