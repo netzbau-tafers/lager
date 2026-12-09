@@ -44,14 +44,18 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 #clearing .cl-link{gap:8px}
 #clearing .cl-link svg{flex:none}
 #clearing .cl-note-text{white-space:pre-wrap}
-:is(#noteDialog,#editLineDialog){width:min(30rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;padding:0;border:1px solid #b8c8d7;border-radius:16px;color:#19334f;box-shadow:0 16px 60px #15335240}
-:is(#noteDialog,#editLineDialog)::backdrop{background:rgba(15,35,55,.5)}
-#clearing :is(#noteForm,#editLineForm){margin:0;gap:16px;padding:clamp(16px,4vw,28px)}
-:is(#noteForm,#editLineForm) header{border-bottom:1px solid #d5dbe3;padding-bottom:14px}
+:is(#noteDialog,#editLineDialog,#locationDialog){width:min(30rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;padding:0;border:1px solid #b8c8d7;border-radius:16px;color:#19334f;box-shadow:0 16px 60px #15335240}
+:is(#noteDialog,#editLineDialog,#locationDialog)::backdrop{background:rgba(15,35,55,.5)}
+#clearing :is(#noteForm,#editLineForm,#locationForm){margin:0;gap:16px;padding:clamp(16px,4vw,28px)}
+:is(#noteForm,#editLineForm,#locationForm) header{border-bottom:1px solid #d5dbe3;padding-bottom:14px}
 #noteLine{margin:6px 0 0}
-:is(#noteForm,#editLineForm) label{font-weight:600}
+:is(#noteForm,#editLineForm,#locationForm) label{font-weight:600}
 #clearing #noteText{font-weight:400;line-height:1.5}
-:is(#noteForm,#editLineForm) :focus-visible{outline:2px solid #3174a9;outline-offset:2px}
-:is(#noteError,#editLineError){margin:0;color:#a32626}
-:is(#noteError,#editLineError):empty{display:none}
-:is(#noteForm,#editLineForm) footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+:is(#noteForm,#editLineForm,#locationForm) :focus-visible{outline:2px solid #3174a9;outline-offset:2px}
+:is(#noteError,#editLineError,#locationError){margin:0;color:#a32626}
+:is(#noteError,#editLineError,#locationError):empty{display:none}
+:is(#noteForm,#editLineForm,#locationForm) footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+#locationLine{margin:6px 0 0}
+#locationHint{margin:0;line-height:1.5}
+#clearing #locationText{font-weight:400;width:100%}
