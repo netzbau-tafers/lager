@@ -20,8 +20,7 @@ function adminMenu(x,blocked){
  toggle.setAttribute('aria-label','Weitere Aktionen für '+x.nummer+(x.abschnitt?' · '+x.abschnitt:''));
  const panel=el('div',undefined,'cl-admin-panel');
  const action=(label,fn,cls,disabled=blocked)=>button(label,()=>{menu.open=false;toggle.focus();fn();},cls,disabled);
- panel.append(action('Stationsnummer ändern',()=>editStation(x)));
- panel.append(action('Standort ändern',()=>editLocation(x)));
+ panel.append(action('Bearbeiten',()=>editLine(x)));
  panel.append(action('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked||x.status==='offen'));
  panel.append(action('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},'cl-delete'));
  toggle.addEventListener('click',()=>closeAdminMenus(menu));
@@ -177,11 +176,78 @@ $('noteForm').addEventListener('submit',async event=>{
   $('noteSave').disabled=$('noteCancel').disabled=noteText.readOnly=false;
  }
 });
-function editStation(x){const v=prompt('Stationsnummer (leer = entfernen)',x.stationsnummer||'');if(v===null)return;const stationsnummer=v.trim();if(stationsnummer.length>40){tell('Maximal 40 Zeichen.',true);return;}updateField(x,{stationsnummer});}
-function editLocation(x){const v=prompt('Breitengrad, Längengrad (leer = entfernen)',x.lat==null?'':x.lat+', '+x.lng);if(v===null)return;try{updateField(x,locationValue(v));}catch(e){tell(e.message,true);}}
+function normalizeLineNumber(value){return value.trim().toUpperCase().replace(/^LR(BT|MT)\s*[- ]?\s*/,'LR$1-');}
+function lineKey(gemeindeId,nummer,abschnitt){
+ return encodeURIComponent(JSON.stringify([gemeindeId,nummer,abschnitt.toLowerCase()]));
+}
+
+const editDialog=$('editLineDialog'), editForm=$('editLineForm');
+let editingLine=null, savingLine=false;
+function editLine(line){
+ if(!master())return;
+ editingLine=line;
+ const fields=editForm.elements;
+ fields.gemeindeId.replaceChildren();
+ for(const town of municipalities){
+  const option=el('option',town.name);
+  option.value=town.id;
+  fields.gemeindeId.append(option);
+ }
+ for(const key of ['gemeindeId','nummer','stationsnummer','abschnitt','bemerkung']){
+  fields[key].value=line[key]??'';
+ }
+ fields.location.value=line.lat==null?'':line.lat+', '+line.lng;
+ $('editLineError').textContent='';
+ editDialog.showModal();
+}
+$('editLineCancel').addEventListener('click',()=>editDialog.close());
+editDialog.addEventListener('cancel',event=>{if(savingLine)event.preventDefault();});
+editDialog.addEventListener('close',()=>{editingLine=null;});
+async function saveLine(line,values){
+ const oldKey=lineKey(line.gemeindeId,line.nummer,line.abschnitt);
+ const newKey=lineKey(values.gemeindeId,values.nummer,values.abschnitt);
+ const move=oldKey!==newKey && newKey!==line.id;
+ if(newKey.length>1500)throw Error('Abschnittsbezeichnung zu lang.');
+ if(items.some(other=>other.id!==line.id && lineKey(other.gemeindeId,other.nummer,other.abschnitt)===newKey))
+  throw Error('Leitung und Abschnitt existieren bereits.');
+ return db.runTransaction(async tx=>{
+  const source=lines.doc(line.id),snap=await tx.get(source);
+  if(!snap.exists)throw Error('Leitung wurde gelöscht oder verschoben.');
+  const current=snap.data();
+  if(Object.keys(values).some(key=>current[key]!==line[key]))
+   throw Error('Leitungsdaten wurden inzwischen geändert. Bitte erneut öffnen.');
+  const patch={...values,updatedAt:stamp()};
+  if(!move){tx.update(source,patch);return;}
+  const destination=lines.doc(newKey);
+  if((await tx.get(destination)).exists)throw Error('Leitung und Abschnitt existieren bereits.');
+  tx.set(destination,{...current,...patch,verschobenVon:line.id});
+  tx.delete(source);
+ });
+}
+editForm.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!editingLine||savingLine)return;
+ const fields=editForm.elements,error=$('editLineError');
+ error.textContent='';
+ if(!master()||!online()||busy){error.textContent='Speichern derzeit nicht möglich.';return;}
+ try{
+  const values={gemeindeId:fields.gemeindeId.value,nummer:normalizeLineNumber(fields.nummer.value),
+   stationsnummer:fields.stationsnummer.value.trim(),abschnitt:fields.abschnitt.value.trim(),
+   bemerkung:fields.bemerkung.value.trim(),...locationValue(fields.location.value)};
+  if(!/^LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}$/.test(values.nummer))throw Error('Bitte gültige LRBT- oder LRMT-Nummer eingeben.');
+  savingLine=true;
+  for(const field of fields)field.disabled=true;
+  const saved=await operate(()=>saveLine(editingLine,values));
+  if(saved)editDialog.close();else error.textContent=$('feedback').textContent;
+ }catch(e){error.textContent=e.message;}
+ finally{
+  savingLine=false;
+  for(const field of fields)field.disabled=false;
+ }
+});
 $('back').addEventListener('click',()=>{if(selectedStation!==null)selectedStation=null;else selected=null;$('search').value='';tell('');render();});
 for(const id of ['search','type','filter'])$(id).addEventListener(id==='search'?'input':'change',render);
 $('municipalityForm').addEventListener('submit',e=>{e.preventDefault();if(!master())return;const form=e.currentTarget,n=form.elements.name.value.trim();if(!n)return;const id=encodeURIComponent(n.normalize('NFC').toLowerCase());operate(async()=>{await db.runTransaction(async tx=>{const ref=towns.doc(id);if((await tx.get(ref)).exists)throw Error('Gemeinde existiert bereits.');tx.set(ref,{name:n,createdAt:stamp()});});form.reset();});});
-$('lineForm').addEventListener('submit',e=>{e.preventDefault();if(!master()||!selected)return;const form=e.currentTarget,nummer=form.elements.nummer.value.trim().toUpperCase().replace(/^LR(BT|MT)\s*[- ]?\s*/,'LR$1-'),abschnitt=form.elements.abschnitt.value.trim(),stationsnummer=form.elements.stationsnummer.value.trim(),gemeindeId=selected;let coords;try{if(stationsnummer.length>40)throw Error('Stationsnummer: maximal 40 Zeichen.');if(!/^LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}$/.test(nummer))throw Error('Bitte gültige LRBT- oder LRMT-Nummer eingeben.');coords=locationValue(form.elements.location.value);}catch(err){tell(err.message,true);return;}const id=encodeURIComponent(JSON.stringify([gemeindeId,nummer,abschnitt.toLowerCase()]));if(id.length>1500){tell('Abschnittsbezeichnung zu lang.',true);return;}operate(async()=>{await db.runTransaction(async tx=>{const ref=lines.doc(id);if((await tx.get(ref)).exists)throw Error('Leitung und Abschnitt existieren bereits.');tx.set(ref,{gemeindeId,nummer,abschnitt,stationsnummer,...coords,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,createdAt:stamp(),updatedAt:stamp()});});form.reset();});});
-LagerAccess.onAuthStateChanged(user=>{if(noteDialog.open)noteDialog.close();subscriptions.forEach(fn=>fn());subscriptions=[];municipalities=[];items=[];selected=null;ready=[false,false];cached=[true,true];$('appContent').style.display='none';$('results').replaceChildren();if(!user){location.replace('home.html');return;}if(!LagerAccess.read('ausholzen'))return;$('session').hidden=true;$('appContent').style.display='block';render();for(const [i,ref] of [towns,lines].entries()){subscriptions.push(ref.onSnapshot({includeMetadataChanges:true},snap=>{const data=snap.docs.map(d=>({id:d.id,...d.data()}));if(i===0)municipalities=data;else items=data;ready[i]=true;cached[i]=snap.metadata.fromCache;render();},()=>{ready[i]=false;cached[i]=true;if(i===0)municipalities=[];else items=[];tell('Daten konnten nicht geladen werden. Bitte Verbindung und Firestore-Regeln prüfen.',true);render();}));}});
+$('lineForm').addEventListener('submit',e=>{e.preventDefault();if(!master()||!selected)return;const form=e.currentTarget,nummer=normalizeLineNumber(form.elements.nummer.value),abschnitt=form.elements.abschnitt.value.trim(),stationsnummer=form.elements.stationsnummer.value.trim(),gemeindeId=selected;let coords;try{if(stationsnummer.length>40)throw Error('Stationsnummer: maximal 40 Zeichen.');if(!/^LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}$/.test(nummer))throw Error('Bitte gültige LRBT- oder LRMT-Nummer eingeben.');coords=locationValue(form.elements.location.value);}catch(err){tell(err.message,true);return;}const id=lineKey(gemeindeId,nummer,abschnitt);if(id.length>1500){tell('Abschnittsbezeichnung zu lang.',true);return;}operate(async()=>{await db.runTransaction(async tx=>{const ref=lines.doc(id);if((await tx.get(ref)).exists)throw Error('Leitung und Abschnitt existieren bereits.');tx.set(ref,{gemeindeId,nummer,abschnitt,stationsnummer,...coords,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,createdAt:stamp(),updatedAt:stamp()});});form.reset();});});
+LagerAccess.onAuthStateChanged(user=>{if(editDialog.open)editDialog.close();if(noteDialog.open)noteDialog.close();subscriptions.forEach(fn=>fn());subscriptions=[];municipalities=[];items=[];selected=null;ready=[false,false];cached=[true,true];$('appContent').style.display='none';$('results').replaceChildren();if(!user){location.replace('home.html');return;}if(!LagerAccess.read('ausholzen'))return;$('session').hidden=true;$('appContent').style.display='block';render();for(const [i,ref] of [towns,lines].entries()){subscriptions.push(ref.onSnapshot({includeMetadataChanges:true},snap=>{const data=snap.docs.map(d=>({id:d.id,...d.data()}));if(i===0)municipalities=data;else items=data;ready[i]=true;cached[i]=snap.metadata.fromCache;render();},()=>{ready[i]=false;cached[i]=true;if(i===0)municipalities=[];else items=[];tell('Daten konnten nicht geladen werden. Bitte Verbindung und Firestore-Regeln prüfen.',true);render();}));}});
 })();
