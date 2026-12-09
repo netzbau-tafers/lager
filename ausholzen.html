@@ -1,4 +1,4 @@
-<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausholzen – Lagermanager</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="navigation.css?v=20261005-menu-style"><link rel="stylesheet" href="ausholzen.css?v=edit-line-1">
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausholzen – Lagermanager</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="navigation.css?v=20261005-menu-style"><link rel="stylesheet" href="ausholzen.css?v=location-dialog-1">
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script><script src="zugriffsrechte.js?v=20261209-ausholzen"></script></head>
 <body class="ausholzen-page"><p id="session" role="status">Anmeldung und Berechtigungen werden geprüft …</p><div id="appContent" style="display:none"><div id="dropdownMenu" class="dropdown-menu"><button data-page="home" onclick="location.href='home.html'">Startseite</button><button data-page="index">Kabellager</button><button data-page="baustellen">Baustellenmaterial</button><button data-page="kabelreport">Kabel Report</button><button data-page="archiv">Archiv</button><button data-page="logs">Protokoll</button><button data-page="profil" onclick="location.href='profil.html'">Profil</button><button class="logout-safe" onclick="firebase.auth().signOut().then(()=>location.replace('home.html'))">Abmelden</button></div>
 <main id="clearing"><header class="cl-head"><div><h1>Ausholzen</h1><p id="subtitle">Gemeinde auswählen</p></div><button id="back" hidden>← Gemeinden</button></header>
@@ -20,6 +20,15 @@
     <footer><button id="editLineCancel" type="button">Abbrechen</button><button type="submit" class="cl-primary">Speichern</button></footer>
   </form>
 </dialog>
+<dialog id="locationDialog" aria-labelledby="locationTitle" aria-describedby="locationLine locationHint">
+  <form id="locationForm">
+    <header><h2 id="locationTitle">Standort ändern</h2><p id="locationLine" class="cl-meta"></p></header>
+    <label for="locationText">GPS-Koordinaten<input id="locationText" type="text" placeholder="46.800000, 7.200000" autocomplete="off" spellcheck="false" autofocus></label>
+    <p id="locationHint" class="cl-meta">Breitengrad, Längengrad eingeben. Feld leer lassen, um den Standort zu entfernen.</p>
+    <p id="locationError" role="alert"></p>
+    <footer><button type="button" id="locationCancel">Abbrechen</button><button type="submit" id="locationSave" class="cl-primary">Speichern</button></footer>
+  </form>
+</dialog>
 <dialog id="noteDialog" aria-labelledby="noteTitle" aria-describedby="noteLine">
   <form id="noteForm">
     <header><h2 id="noteTitle">Bemerkung bearbeiten</h2><p id="noteLine" class="cl-meta"></p></header>
@@ -37,4 +46,4 @@
   appId: "1:389541837675:web:db580ce67c57a9a16dea2e",
   measurementId: "G-B5MJGD3108"
 };
-firebase.initializeApp(firebaseConfig);</script><script src="ausholzen.js?v=edit-line-2"></script><script src="navigation.js?v=20261209-ausholzen"></script></body></html>
+firebase.initializeApp(firebaseConfig);</script><script src="ausholzen.js?v=location-dialog-1"></script><script src="navigation.js?v=20261209-ausholzen"></script></body></html>
