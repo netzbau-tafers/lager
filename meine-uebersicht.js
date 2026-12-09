@@ -37,22 +37,47 @@
     if(!entries.length){list.append(text('p','Du hast aktuell keine selbst erstellten aktiven Baustellen.'));return;}
     for(const b of entries){const row=text('article','','overview-row');const info=document.createElement('div');info.append(text('h3',b.name||'Baustelle ohne Namen'),text('p','Baustelle Nr. '+(b.nummer??'–')),text('p','Verantwortlich: '+(b.verantwortlicher||'Nicht hinterlegt')),text('span','Aktiv','overview-active'));row.append(info,link('baustellen.html','baustelle',b.id,'Zur Materialliste →'));list.append(row);}
   }
+  function showClearing([snapshot,towns],uid){
+    const list=document.getElementById('myClearing');list.replaceChildren();
+    const names=new Map(towns.docs.map(doc=>[doc.id,doc.data().name]));
+    const entries=snapshot.docs.map(doc=>doc.data()).filter(line=>line.startedBy===uid&&line.status==='inArbeit');
+    entries.sort((a,b)=>time(a.startedAt)-time(b.startedAt));
+    document.getElementById('clearingCount').textContent=String(entries.length);
+    if(!entries.length){list.append(text('p','Du hast aktuell keine Leitungen in Arbeit.'));return;}
+    for(const line of entries){
+      const row=text('article','','overview-row'),info=document.createElement('div');
+      info.append(text('h3',line.nummer||'Leitung ohne Nummer'));
+      info.append(text('p',names.get(line.gemeindeId)||'Gemeinde nicht hinterlegt'));
+      if(line.stationsnummer)info.append(text('p',line.stationsnummer));
+      if(line.abschnitt)info.append(text('p','Abschnitt: '+line.abschnitt));
+      if(line.bemerkung)info.append(text('p','Bemerkung: '+line.bemerkung));
+      info.append(text('p','In Arbeit seit '+date(line.startedAt)),text('span','In Arbeit','overview-badge'));
+      row.append(info);list.append(row);
+    }
+  }
   async function load(){
     const user=currentUser;if(!user)return;
     const token=++requestId,limited=!LagerAccess.read("baustellen");
     refresh.disabled=true;document.getElementById('overviewUpdated').textContent='Wird aktualisiert …';
     document.getElementById('siteStat').hidden=limited;document.getElementById('mySitesSection').hidden=limited;
+    const clearingAllowed=LagerAccess.read('ausholzen');
+    document.getElementById('clearingStat').hidden=!clearingAllowed;
+    document.getElementById('myClearingSection').hidden=!clearingAllowed;
+    document.getElementById('myClearing').replaceChildren();
+    document.getElementById('clearingCount').textContent='–';
+    if(clearingAllowed)document.getElementById('myClearing').append(text('p','Wird geladen …'));
     const requests=[];const sections=[];
     document.getElementById('myCables').closest('section').hidden=!LagerAccess.read('kabellager');
     document.getElementById('cableCount').parentElement.hidden=!LagerAccess.read('kabellager');
     if(LagerAccess.read('kabellager')){sections.push(0);requests.push(db.collection('bobinen').where('inGebrauchVonUid','==',user.uid).where('status','==','In Gebrauch').get());}
     if(!limited){sections.push(1);requests.push(db.collection('baustellen').where('createdByUid','==',user.uid).where('status','==','aktiv').get());}
+    if(clearingAllowed){sections.push(2);requests.push(Promise.all([db.collection('ausholzen_leitungen').where('startedBy','==',user.uid).get(),db.collection('ausholzen_gemeinden').get()]));}
     const results=await Promise.allSettled(requests);
     if(token!==requestId||currentUser?.uid!==user.uid)return;
     results.forEach((result,requestIndex)=>{
       const index=sections[requestIndex];
-      if(result.status==='fulfilled'){if(index===0)showCables(result.value,user.uid);else showSites(result.value,user.uid);}
-      else{const target=document.getElementById(index===0?'myCables':'mySites');target.replaceChildren(text('p','Die Daten konnten nicht geladen werden. Bitte erneut aktualisieren.','overview-error'));document.getElementById(index===0?'cableCount':'siteCount').textContent='–';console.error('Meine Übersicht: Laden fehlgeschlagen',result.reason);}
+      if(result.status==='fulfilled'){if(index===0)showCables(result.value,user.uid);else if(index===1)showSites(result.value,user.uid);else showClearing(result.value,user.uid);}
+      else{const target=document.getElementById(['myCables','mySites','myClearing'][index]);target.replaceChildren(text('p','Die Daten konnten nicht geladen werden. Bitte erneut aktualisieren.','overview-error'));document.getElementById(['cableCount','siteCount','clearingCount'][index]).textContent='–';console.error('Meine Übersicht: Laden fehlgeschlagen',result.reason);}
     });
     refresh.disabled=false;
     const failed=results.some(r=>r.status==='rejected');document.getElementById('overviewUpdated').textContent=failed?'Ein Bereich konnte nicht geladen werden.':'Zuletzt aktualisiert: '+new Date().toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
@@ -60,7 +85,7 @@
   refresh.addEventListener('click',load);
   LagerAccess.onAuthStateChanged(user=>{
     currentUser=user;
-    if(!user){requestId++;document.getElementById('myCables').replaceChildren();document.getElementById('mySites').replaceChildren();window.location.href='home.html';return;}
+    if(!user){requestId++;document.getElementById('myCables').replaceChildren();document.getElementById('mySites').replaceChildren();document.getElementById('myClearing').replaceChildren();document.getElementById('clearingCount').textContent='–';document.getElementById('myClearingSection').hidden=true;document.getElementById('clearingStat').hidden=true;window.location.href='home.html';return;}
     setNavigationVisibility(user);document.body.style.display='block';load();
   });
 })();
