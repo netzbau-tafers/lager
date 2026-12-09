@@ -27,6 +27,15 @@ async function open(file,scenario){
  ({w,dom,errors}=await open('home.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords,query:'?leitung=own'}));
  assert(w.document.getElementById('subtitle').textContent.includes('Tafers · STMT-5'));assert(w.document.querySelector('[data-line-id="own"]'));assert(!w.document.querySelector('[data-line-id="foreign"]'));assert.deepEqual(errors,[]);w.close();checked++;
+ ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
+ const byId=id=>w.document.getElementById(id);
+ assert.equal(byId('viewLevel').textContent,'Schritt 1 von 3 · Gemeinden');assert.equal(byId('viewTitle').textContent,'Ausholzen');
+ byId('search').value='Tafers';byId('search').dispatchEvent(new w.Event('input'));byId('results').querySelector('.cl-municipality').click();
+ assert.equal(byId('viewTitle').textContent,'Tafers');assert.equal(byId('viewLevel').textContent,'Schritt 2 von 3 · Stationen');assert(byId('results').classList.contains('cl-enter-forward'));assert.equal(byId('clearingPath').querySelector('[aria-current]').textContent,'Tafers');
+ [...byId('results').querySelectorAll('.cl-municipality')].find(b=>b.textContent.includes('STMT-5')).click();
+ assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('viewLevel').textContent,'Schritt 3 von 3 · Leitungen');assert(byId('results').querySelector('[data-line-id="own"]'));assert.equal(byId('clearingPath').querySelector('[aria-current]').textContent,'STMT-5');
+ [...byId('clearingPath').querySelectorAll('button')].find(b=>b.textContent==='Tafers').click();assert.equal(byId('viewTitle').textContent,'Tafers');assert(byId('results').classList.contains('cl-enter-back'));
+ byId('back').click();assert.equal(byId('viewTitle').textContent,'Ausholzen');assert.equal(byId('search').value,'Tafers');assert.deepEqual(errors,[]);w.close();checked++;
  const templateRights={...permissions,baustellen:'edit',materialvorlagen:'none'};
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:templateRights}));assert(!w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.notEqual(w.document.getElementById('vorlageModal').style.display,'block');assert(w.LagerAccess.write('baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:{...templateRights,materialvorlagen:'edit'}}));assert(w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.equal(w.document.getElementById('vorlageModal').style.display,'block');assert.deepEqual(errors,[]);w.close();checked++;
