@@ -21,6 +21,7 @@ function adminMenu(x,blocked){
  const panel=el('div',undefined,'cl-admin-panel');
  const action=(label,fn,cls,disabled=blocked)=>button(label,()=>{menu.open=false;toggle.focus();fn();},cls,disabled);
  panel.append(action('Bearbeiten',()=>editLine(x)));
+ panel.append(action('Standort ändern',()=>editLocation(x)));
  panel.append(action('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked||x.status==='offen'));
  panel.append(action('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},'cl-delete'));
  toggle.addEventListener('click',()=>closeAdminMenus(menu));
@@ -183,6 +184,7 @@ function lineKey(gemeindeId,nummer,abschnitt){
 
 const editDialog=$('editLineDialog'), editForm=$('editLineForm');
 let editingLine=null, savingLine=false;
+function editLocation(x){const v=prompt('Breitengrad, Längengrad (leer = entfernen)',x.lat==null?'':x.lat+', '+x.lng);if(v===null)return;try{updateField(x,locationValue(v));}catch(e){tell(e.message,true);}}
 function editLine(line){
  if(!master())return;
  editingLine=line;
