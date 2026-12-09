@@ -78,7 +78,7 @@
       if(!countUser){showCount(null);return;}
       const ids=['cableCount','siteCount','clearingCount','vehicleCount'];
       const active=ids.map(id=>document.getElementById(id)).filter(node=>node&&!node.parentElement.hidden);
-      const values=active.map(node=>/^\\d+$/.test(node.textContent.trim())?Number(node.textContent):NaN);
+      const values=active.map(node=>/^[0-9]+$/.test(node.textContent.trim())?Number(node.textContent):NaN);
       showCount(values.every(Number.isSafeInteger)?values.reduce((a,b)=>a+b,0):null);
     }
     async function refreshOverviewCount(){
