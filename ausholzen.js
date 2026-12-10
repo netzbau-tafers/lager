@@ -100,6 +100,7 @@ const groupMembers=x=>x.groupId?items.filter(y=>y.groupId===x.groupId&&y.gemeind
 function editGroup(x){
  if(!master()||!online()||busy)return;
  const dialog=el('dialog'),form=el('form'),title=el('h2','Leitungen verknüpfen'),hint=el('p','Alle Nummern derselben physischen Leitung auswählen.','cl-meta');
+ dialog.id='groupDialog';dialog.setAttribute('aria-label','Leitungen verknüpfen');
  const candidates=items.filter(y=>y.gemeindeId===x.gemeindeId&&stationOf(y)===stationOf(x));
  const existing=groupMembers(x),checks=new Map();
  const groupName=el('input');groupName.maxLength=120;groupName.placeholder='Gruppenname (optional)';groupName.value=x.groupName||'';
@@ -111,7 +112,7 @@ function editGroup(x){
  const error=el('p');error.setAttribute('role','alert');
  const footer=el('footer'),cancel=button('Abbrechen',()=>dialog.close()),save=button('Verknüpfung speichern',()=>persist(false),'cl-primary'),unlink=button('Gruppe auflösen',()=>persist(true));
  footer.append(cancel);if(x.groupId)footer.append(unlink);footer.append(save);form.append(error,footer);dialog.append(form);document.body.append(dialog);
- form.addEventListener('submit',e=>e.preventDefault());dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
+ form.addEventListener('submit',e=>e.preventDefault());dialog.addEventListener('close',()=>{dismissOverlay(dialog.id);dialog.remove();});dialog.showModal();pushOverlay(dialog.id);
  async function persist(remove){
   const chosen=remove?[]:candidates.filter(y=>checks.get(y.id).checked);
   if(!remove&&chosen.length<2){error.textContent='Mindestens zwei Leitungen auswählen.';return;}
@@ -181,7 +182,7 @@ function dismissOverlay(id){
 }
 function closeOverlays(){
  setFilterPanel(false);closeAdminMenus();
- for(const dialog of [noteDialog,editDialog,locationDialog])if(dialog.open)dialog.close();
+ for(const dialog of [noteDialog,editDialog,locationDialog,$('groupDialog')])if(dialog?.open)dialog.close();
 }
 function applyView(town,station,restoring=false,lineId=null){
  if(town===selected&&station===selectedStation){
@@ -581,5 +582,5 @@ $('search').addEventListener('keydown',event=>{
 });
 $('municipalityForm').addEventListener('submit',e=>{e.preventDefault();if(!master())return;const form=e.currentTarget,n=form.elements.name.value.trim();if(!n)return;const id=encodeURIComponent(n.normalize('NFC').toLowerCase());operate(async()=>{await db.runTransaction(async tx=>{const ref=towns.doc(id);if((await tx.get(ref)).exists)throw Error('Gemeinde existiert bereits.');tx.set(ref,{name:n,createdAt:stamp()});});form.reset();});});
 $('lineForm').addEventListener('submit',e=>{e.preventDefault();if(!master()||!selected)return;const form=e.currentTarget,nummer=normalizeLineNumber(form.elements.nummer.value),abschnitt=form.elements.abschnitt.value.trim(),stationsnummer=form.elements.stationsnummer.value.trim(),gemeindeId=selected;let coords;try{if(stationsnummer.length>40)throw Error('Stationsnummer: maximal 40 Zeichen.');if(!/^LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}$/.test(nummer))throw Error('Bitte gültige LRBT- oder LRMT-Nummer eingeben.');coords=locationValue(form.elements.location.value);}catch(err){tell(err.message,true);return;}const id=lineKey(gemeindeId,nummer,abschnitt);if(id.length>1500){tell('Abschnittsbezeichnung zu lang.',true);return;}operate(async()=>{await db.runTransaction(async tx=>{const ref=lines.doc(id);if((await tx.get(ref)).exists)throw Error('Leitung und Abschnitt existieren bereits.');tx.set(ref,{gemeindeId,nummer,abschnitt,stationsnummer,...coords,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,createdAt:stamp(),updatedAt:stamp()});});form.reset();});});
-LagerAccess.onAuthStateChanged(user=>{historyActive=false;pendingRestore=null;if(locationDialog.open)locationDialog.close();if(editDialog.open)editDialog.close();if(noteDialog.open)noteDialog.close();subscriptions.forEach(fn=>fn());subscriptions=[];municipalities=[];items=[];selected=null;selectedStation=null;expandedDone.clear();previousStatuses.clear();viewPositions.clear();$('filterPanel').hidden=true;$('filterToggle').setAttribute('aria-expanded','false');$('search').value='';$('type').value='';$('filter').value='';focusLine=null;pendingLine=new URLSearchParams(location.search).get('leitung');ready=[false,false];cached=[true,true];$('appContent').style.display='none';$('results').replaceChildren();if(!user){location.replace('home.html');return;}if(!LagerAccess.read('ausholzen'))return;initializeHistory();$('session').hidden=true;$('appContent').style.display='block';render();for(const [i,ref] of [towns,lines].entries()){subscriptions.push(ref.onSnapshot({includeMetadataChanges:true},snap=>{const data=snap.docs.map(d=>({id:d.id,...d.data()}));if(i===0)municipalities=data;else items=data;ready[i]=true;cached[i]=snap.metadata.fromCache;render();},()=>{ready[i]=false;cached[i]=true;if(i===0)municipalities=[];else items=[];tell('Daten konnten nicht geladen werden. Bitte Verbindung und Firestore-Regeln prüfen.',true);render();}));}});
+LagerAccess.onAuthStateChanged(user=>{historyActive=false;pendingRestore=null;if($('groupDialog')?.open)$('groupDialog').close();if(locationDialog.open)locationDialog.close();if(editDialog.open)editDialog.close();if(noteDialog.open)noteDialog.close();subscriptions.forEach(fn=>fn());subscriptions=[];municipalities=[];items=[];selected=null;selectedStation=null;expandedDone.clear();previousStatuses.clear();viewPositions.clear();$('filterPanel').hidden=true;$('filterToggle').setAttribute('aria-expanded','false');$('search').value='';$('type').value='';$('filter').value='';focusLine=null;pendingLine=new URLSearchParams(location.search).get('leitung');ready=[false,false];cached=[true,true];$('appContent').style.display='none';$('results').replaceChildren();if(!user){location.replace('home.html');return;}if(!LagerAccess.read('ausholzen'))return;initializeHistory();$('session').hidden=true;$('appContent').style.display='block';render();for(const [i,ref] of [towns,lines].entries()){subscriptions.push(ref.onSnapshot({includeMetadataChanges:true},snap=>{const data=snap.docs.map(d=>({id:d.id,...d.data()}));if(i===0)municipalities=data;else items=data;ready[i]=true;cached[i]=snap.metadata.fromCache;render();},()=>{ready[i]=false;cached[i]=true;if(i===0)municipalities=[];else items=[];tell('Daten konnten nicht geladen werden. Bitte Verbindung und Firestore-Regeln prüfen.',true);render();}));}});
 })();
