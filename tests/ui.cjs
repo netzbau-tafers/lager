@@ -36,6 +36,21 @@ async function open(file,scenario){
  assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('viewLevel').textContent,'Schritt 3 von 3 · Leitungen');assert(byId('results').querySelector('[data-line-id="own"]'));assert.equal(byId('clearingPath').querySelector('[aria-current]').textContent,'STMT-5');
  [...byId('clearingPath').querySelectorAll('button')].find(b=>b.textContent==='Tafers').click();assert.equal(byId('viewTitle').textContent,'Tafers');assert(byId('results').classList.contains('cl-enter-back'));
  byId('back').click();assert.equal(byId('viewTitle').textContent,'Ausholzen');assert.equal(byId('search').value,'Tafers');assert.deepEqual(errors,[]);w.close();checked++;
+ const searchRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen:{
+  a:{nummer:'LRBT-1234',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:'',bemerkung:'Baum am Weg'},
+  b:{nummer:'LRBT-12345',gemeindeId:'town',stationsnummer:'STMT-6',status:'offen',abschnitt:''},
+  c:{nummer:'LRMT-987',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:''},
+  d:{nummer:'LRBT-888',gemeindeId:'other',stationsnummer:'STMT-7',status:'offen',abschnitt:''}}};
+ ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:searchRecords}));
+ const search=value=>{byId('search').value=value;byId('search').dispatchEvent(new w.Event('input'));};
+ const choices=()=>[...byId('results').querySelectorAll('.cl-municipality')];
+ search('1234');assert.equal(choices().length,1);assert.equal(byId('searchStatus').textContent,'2 Leitungen gefunden');assert(choices()[0].textContent.includes('2 Treffer'));
+ choices()[0].click();assert.equal(byId('search').value,'1234');assert.equal(choices().length,2);assert(choices().every(b=>b.textContent.includes('1 Treffer')));
+ choices().find(b=>b.textContent.includes('STMT-5')).click();assert.equal(byId('search').value,'1234');assert(byId('results').querySelector('[data-line-id="a"]'));assert(!byId('results').querySelector('[data-line-id="c"]'));assert.equal(byId('results').querySelector('mark').textContent,'1234');
+ byId('back').click();assert.equal(byId('search').value,'1234');search('baum');assert.equal(choices().length,1);assert(!byId('searchDirect').hidden);
+ byId('back').click();assert.equal(byId('search').value,'baum');assert.equal(choices().length,1);byId('searchDirect').click();assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('results').querySelector('mark').textContent.toLowerCase(),'baum');
+ byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(byId('results').querySelector('[data-line-id="c"]'));byId('back').click();byId('back').click();assert.equal(byId('search').value,'');assert.equal(choices().length,2);
+ search('STMT-6');assert.equal(choices().length,1);byId('search').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',cancelable:true}));assert.equal(byId('viewTitle').textContent,'STMT-6');assert(byId('results').querySelector('[data-line-id="b"]'));assert.deepEqual(errors,[]);assert.equal(w.saved.length,0);w.close();checked++;
  const templateRights={...permissions,baustellen:'edit',materialvorlagen:'none'};
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:templateRights}));assert(!w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.notEqual(w.document.getElementById('vorlageModal').style.display,'block');assert(w.LagerAccess.write('baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:{...templateRights,materialvorlagen:'edit'}}));assert(w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.equal(w.document.getElementById('vorlageModal').style.display,'block');assert.deepEqual(errors,[]);w.close();checked++;
