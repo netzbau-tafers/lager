@@ -185,3 +185,5 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 
 @media(prefers-reduced-motion:no-preference){#clearing .cl-status-changed{animation:cl-status-update .32s ease-out}}
 @keyframes cl-status-update{from{box-shadow:0 0 0 3px #0863cd55;transform:translateY(3px)}to{box-shadow:0 0 0 0 transparent;transform:translateY(0)}}
+
+.cl-linked-group{border:1px solid #568ec5;border-inline-start:4px solid #568ec5;border-radius:12px;padding:10px;display:grid;gap:8px;margin:8px 0}.cl-linked-group h3,.cl-linked-group p{margin:0}.cl-linked-group .cl-line-card{margin:0;min-width:0}
