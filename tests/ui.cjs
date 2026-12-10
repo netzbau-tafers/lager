@@ -26,7 +26,16 @@ async function open(file,scenario){
  assert(!w.document.getElementById('myClearingSection').hidden);assert(!w.document.getElementById('clearingStat').hidden);assert.equal(w.document.getElementById('clearingCount').textContent,'1');const clearing=w.document.getElementById('myClearing').textContent;for(const expected of ['LRBT-100','Tafers','STMT-5','Testnotiz'])assert(clearing.includes(expected));for(const excluded of ['LRMT-200','LRBT-300','LRBT-400'])assert(!clearing.includes(excluded));assert.equal(w.document.querySelector('#myClearing a').getAttribute('href'),'ausholzen.html?leitung=own');assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('home.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords,query:'?leitung=own'}));
- assert(w.document.getElementById('subtitle').textContent.includes('Tafers · STMT-5'));assert(w.document.querySelector('[data-line-id="own"]'));assert(!w.document.querySelector('[data-line-id="foreign"]'));assert.deepEqual(errors,[]);w.close();checked++;
+ assert(w.document.getElementById('subtitle').textContent.includes('Tafers · STMT-5'));assert(w.document.querySelector('[data-line-id="own"]'));assert(!w.document.querySelector('[data-line-id="foreign"]'));
+ const copyTarget=w.document.querySelector('[data-line-id="own"] .cl-copy-number'),copied=[];
+ Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copied.push(value);}}});
+ const pointer=(type,time,x=10)=>{const event=new w.MouseEvent(type,{bubbles:true,cancelable:true,button:0,clientX:x,clientY:10});Object.defineProperties(event,{pointerId:{value:1},isPrimary:{value:true},timeStamp:{value:time}});copyTarget.dispatchEvent(event);};
+ pointer('pointerdown',100);pointer('pointerup',200);assert.deepEqual(copied,[]);
+ pointer('pointerdown',300);pointer('pointermove',400,40);pointer('pointerup',900);assert.deepEqual(copied,[]);
+ pointer('pointerdown',1000);pointer('pointercancel',1200);pointer('pointerup',1600);assert.deepEqual(copied,[]);
+ pointer('pointerdown',1700);pointer('pointerup',2250);await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(copied,['LRBT-100']);assert.equal(w.document.getElementById('copyToast').textContent,'LRBT-100 kopiert');
+ copyTarget.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(copied,['LRBT-100','LRBT-100']);
+ assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
  const byId=id=>w.document.getElementById(id);
  assert.equal(byId('viewLevel').textContent,'Schritt 1 von 3 · Gemeinden');assert.equal(byId('viewTitle').textContent,'Ausholzen');
