@@ -30,6 +30,52 @@ function adminMenu(x,blocked){
 document.addEventListener('click',event=>{if(!event.target.closest('#clearing .cl-admin-menu'))closeAdminMenus();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.querySelector('#clearing .cl-admin-menu[open]')){event.preventDefault();closeAdminMenus(null,true);}});
 function tell(message,error=false){$('feedback').textContent=message;$('feedback').dataset.error=String(error);}
+let copyToastTimer;
+function copyFeedback(message,error=false){
+ const toast=$('copyToast');
+ clearTimeout(copyToastTimer);
+ toast.dataset.error=String(error);toast.textContent=message;
+ copyToastTimer=setTimeout(()=>{toast.textContent='';},2200);
+}
+async function copyLineNumber(number){
+ try{
+  if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');
+  await navigator.clipboard.writeText(number);
+ }catch{
+  const field=el('textarea');field.value=number;field.readOnly=true;
+  Object.assign(field.style,{position:'fixed',left:'0',top:'0',opacity:'0',pointerEvents:'none'});
+  const focused=document.activeElement;document.body.append(field);
+  let copied=false;
+  try{field.focus({preventScroll:true});field.select();field.setSelectionRange(0,field.value.length);copied=document.execCommand('copy');}catch{}finally{field.remove();focused?.focus({preventScroll:true});}
+  if(!copied){copyFeedback('Kopieren nicht möglich.',true);return;}
+ }
+ copyFeedback(number+' kopiert');
+}
+function enableLineCopy(node,number){
+ node.classList.add('cl-copy-number');
+ node.tabIndex=0;node.setAttribute('role','button');
+ node.setAttribute('aria-label',number+' kopieren');node.title='Zum Kopieren lange drücken';
+ let press=null;
+ const cancel=()=>{press=null;};
+ node.addEventListener('pointerdown',event=>{
+  if(event.button!==0||event.isPrimary===false)return;
+  press={id:event.pointerId,x:event.clientX,y:event.clientY,start:event.timeStamp};
+ });
+ node.addEventListener('pointermove',event=>{
+  if(press?.id===event.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>10)cancel();
+ });
+ node.addEventListener('pointerleave',cancel);
+ node.addEventListener('pointercancel',cancel);
+ node.addEventListener('contextmenu',event=>{if(press)event.preventDefault();});
+ node.addEventListener('pointerup',event=>{
+  if(!press||press.id!==event.pointerId)return;
+  const long=event.timeStamp-press.start>=500&&Math.hypot(event.clientX-press.x,event.clientY-press.y)<=10;
+  cancel();if(long){event.preventDefault();void copyLineNumber(number);}
+ });
+ node.addEventListener('keydown',event=>{
+  if(!event.repeat&&(event.key==='Enter'||event.key===' ')){event.preventDefault();void copyLineNumber(number);}
+ });
+}
 function date(t){return t?.toDate? t.toDate().toLocaleString('de-CH'):'';}
 function counts(list){return ['offen','inArbeit','erledigt'].map(s=>list.filter(x=>x.status===s).length);}
 function locationValue(value){if(!value.trim())return {lat:null,lng:null};const parts=value.trim().split(/\s*[,;]\s*/);if(parts.length!==2||parts.some(x=>!x||!Number.isFinite(Number(x))))throw Error('Bitte Breitengrad, Längengrad eingeben.');const [lat,lng]=parts.map(Number);if(Math.abs(lat)>90||Math.abs(lng)>180)throw Error('Ungültige Koordinaten.');return {lat,lng};}
@@ -195,7 +241,7 @@ function render(){
    const card=el('article');card.dataset.status=x.status;card.dataset.lineId=x.id;
    if(x.id===focusLine){card.tabIndex=-1;card.style.outline='3px solid #0874ef';card.style.scrollMarginTop='100px';}
    const heading=el('div',undefined,'cl-line-heading');
-   const title=el('h2');highlight(title,x.nummer+(x.abschnitt?' · '+x.abschnitt:''),query);heading.append(title);
+   const title=el('h2'),number=el('span');highlight(number,x.nummer,query);enableLineCopy(number,x.nummer);title.append(number);if(x.abschnitt){title.append(document.createTextNode(' · '));highlight(title,x.abschnitt,query);}heading.append(title);
    if(master())heading.append(adminMenu(x,blocked));
    card.append(heading);
    if(x.stationsnummer){const station=el('p',undefined,'cl-meta');highlight(station,x.stationsnummer,query);card.append(station);}
