@@ -59,8 +59,9 @@ function navigate(town,station){
  const direction=levelFor(town,station)<levelFor(selected,selectedStation)?'back':'forward';
  viewPositions.set(viewKey(selected,selectedStation),{scroll:window.scrollY,type:$('type').value,filter:$('filter').value});
  const previous=direction==='back'?viewPositions.get(viewKey(town,station)):null;
+ const keepFilters=!!searchQuery()&&town!==null&&selected===town;
  pendingLine=null;focusLine=null;selected=town;selectedStation=station;
- $('type').value=previous?.type||'';$('filter').value=previous?.filter||'';
+ if(!keepFilters){$('type').value=previous?.type||'';$('filter').value=previous?.filter||'';}
  $('municipalityAdmin').open=false;$('lineAdmin').open=false;
  tell('');render();
  const root=$('results');root.classList.remove('cl-enter-forward','cl-enter-back');
