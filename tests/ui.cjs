@@ -44,13 +44,16 @@ async function open(file,scenario){
  assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
  const byId=id=>w.document.getElementById(id);
+ const traverse=action=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Missing popstate')),1000);w.addEventListener('popstate',()=>{clearTimeout(timer);resolve();},{once:true});action();});
  assert.equal(byId('viewLevel').textContent,'Schritt 1 von 3 · Gemeinden');assert.equal(byId('viewTitle').textContent,'Ausholzen');
  byId('search').value='Tafers';byId('search').dispatchEvent(new w.Event('input'));byId('results').querySelector('.cl-municipality').click();
  assert.equal(byId('viewTitle').textContent,'Tafers');assert.equal(byId('viewLevel').textContent,'Schritt 2 von 3 · Stationen');assert(byId('results').classList.contains('cl-enter-forward'));assert.equal(byId('clearingPath').querySelector('[aria-current]').textContent,'Tafers');
  [...byId('results').querySelectorAll('.cl-municipality')].find(b=>b.textContent.includes('STMT-5')).click();
  assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('viewLevel').textContent,'Schritt 3 von 3 · Leitungen');assert(byId('results').querySelector('[data-line-id="own"]'));assert.equal(byId('clearingPath').querySelector('[aria-current]').textContent,'STMT-5');
- [...byId('clearingPath').querySelectorAll('button')].find(b=>b.textContent==='Tafers').click();assert.equal(byId('viewTitle').textContent,'Tafers');assert(byId('results').classList.contains('cl-enter-back'));
- byId('back').click();assert.equal(byId('viewTitle').textContent,'Ausholzen');assert.equal(byId('search').value,'Tafers');assert.deepEqual(errors,[]);w.close();checked++;
+ await traverse(()=>[...byId('clearingPath').querySelectorAll('button')].find(b=>b.textContent==='Tafers').click());assert.equal(byId('viewTitle').textContent,'Tafers');assert(byId('results').classList.contains('cl-enter-back'));
+ await traverse(()=>w.history.forward());assert.equal(byId('viewTitle').textContent,'STMT-5');
+ await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');
+ await traverse(()=>byId('back').click());assert.equal(byId('viewTitle').textContent,'Ausholzen');assert.equal(byId('search').value,'Tafers');assert.deepEqual(errors,[]);w.close();checked++;
  const searchRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen:{
   a:{nummer:'LRBT-1234',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:'',bemerkung:'Baum am Weg'},
   b:{nummer:'LRBT-12345',gemeindeId:'town',stationsnummer:'STMT-6',status:'offen',abschnitt:''},
@@ -62,9 +65,9 @@ async function open(file,scenario){
  search('1234');assert.equal(choices().length,1);assert.equal(byId('searchStatus').textContent,'2 Leitungen gefunden');assert(choices()[0].textContent.includes('2 Treffer'));
  choices()[0].click();assert.equal(byId('search').value,'1234');assert.equal(choices().length,2);assert(choices().every(b=>b.textContent.includes('1 Treffer')));
  choices().find(b=>b.textContent.includes('STMT-5')).click();assert.equal(byId('search').value,'1234');assert(byId('results').querySelector('[data-line-id="a"]'));assert(!byId('results').querySelector('[data-line-id="c"]'));assert.equal(byId('results').querySelector('mark').textContent,'1234');
- byId('back').click();assert.equal(byId('search').value,'1234');search('baum');assert.equal(choices().length,1);assert(!byId('searchDirect').hidden);
- byId('back').click();assert.equal(byId('search').value,'baum');assert.equal(choices().length,1);byId('searchDirect').click();assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('results').querySelector('mark').textContent.toLowerCase(),'baum');
- byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(byId('results').querySelector('[data-line-id="c"]'));byId('back').click();byId('back').click();assert.equal(byId('search').value,'');assert.equal(choices().length,2);
+ await traverse(()=>byId('back').click());assert.equal(byId('search').value,'1234');search('baum');assert.equal(choices().length,1);assert(!byId('searchDirect').hidden);
+ await traverse(()=>byId('back').click());assert.equal(byId('search').value,'baum');assert.equal(choices().length,1);byId('searchDirect').click();assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('results').querySelector('mark').textContent.toLowerCase(),'baum');
+ byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(byId('results').querySelector('[data-line-id="c"]'));await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');await traverse(()=>w.history.back());assert.equal(byId('search').value,'');assert.equal(choices().length,2);
  search('STMT-6');assert.equal(choices().length,1);byId('search').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',cancelable:true}));assert.equal(byId('viewTitle').textContent,'STMT-6');assert(byId('results').querySelector('[data-line-id="b"]'));assert.deepEqual(errors,[]);assertReadOnlyClearing(w,user);w.close();checked++;
  const mobileRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen:{
   mine:{nummer:'LRBT-999',gemeindeId:'town',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',abschnitt:'',bemerkung:'Eigene Arbeit'},
@@ -80,6 +83,8 @@ async function open(file,scenario){
  const completed=byId('results').querySelector('[data-line-id="done"]');assert(completed.querySelector('.cl-line-detail').hidden);completed.querySelector('.cl-expand').click();assert(!completed.querySelector('.cl-line-detail').hidden);
  completed.querySelector('.cl-expand').click();assert(completed.querySelector('.cl-line-detail').hidden);search('Erledigte Arbeit');assert(!byId('results').querySelector('[data-line-id="done"] .cl-line-detail').hidden);search('');
  byId('filterToggle').click();assert(!byId('filterPanel').hidden);byId('type').value='LRMT';byId('type').dispatchEvent(new w.Event('change'));assert.equal(byId('results').querySelectorAll('[data-line-id]').length,0);byId('resetFilters').click();assert.equal(byId('results').querySelectorAll('[data-line-id]').length,3);
+ await traverse(()=>w.history.back());assert(byId('filterPanel').hidden);assert.equal(byId('viewTitle').textContent,'STMT-5');
+ await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');
  assert(!byId('results').querySelector('.cl-admin-menu'));assert(!byId('results').querySelector('.cl-start'));assertReadOnlyClearing(w,user);assert.deepEqual(errors,[]);w.close();checked++;
  const templateRights={...permissions,baustellen:'edit',materialvorlagen:'none'};
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:templateRights}));assert(!w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.notEqual(w.document.getElementById('vorlageModal').style.display,'block');assert(w.LagerAccess.write('baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
