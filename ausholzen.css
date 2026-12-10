@@ -44,17 +44,17 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 #clearing .cl-link{gap:8px}
 #clearing .cl-link svg{flex:none}
 #clearing .cl-note-text{white-space:pre-wrap}
-:is(#noteDialog,#editLineDialog,#locationDialog){width:min(30rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;padding:0;border:1px solid #b8c8d7;border-radius:16px;color:#19334f;box-shadow:0 16px 60px #15335240}
-:is(#noteDialog,#editLineDialog,#locationDialog)::backdrop{background:rgba(15,35,55,.5)}
-#clearing :is(#noteForm,#editLineForm,#locationForm){margin:0;gap:16px;padding:clamp(16px,4vw,28px)}
-:is(#noteForm,#editLineForm,#locationForm) header{border-bottom:1px solid #d5dbe3;padding-bottom:14px}
+:is(#noteDialog,#editLineDialog,#locationDialog,#groupDialog){width:min(30rem,calc(100% - 2rem));max-height:85dvh;overflow:auto;padding:0;border:1px solid #b8c8d7;border-radius:16px;color:#19334f;box-shadow:0 16px 60px #15335240}
+:is(#noteDialog,#editLineDialog,#locationDialog,#groupDialog)::backdrop{background:rgba(15,35,55,.5)}
+#clearing :is(#noteForm,#editLineForm,#locationForm,#groupForm){margin:0;gap:16px;padding:clamp(16px,4vw,28px)}
+:is(#noteForm,#editLineForm,#locationForm,#groupForm) header{border-bottom:1px solid #d5dbe3;padding-bottom:14px}
 #noteLine{margin:6px 0 0}
-:is(#noteForm,#editLineForm,#locationForm) label{font-weight:600}
+:is(#noteForm,#editLineForm,#locationForm,#groupForm) label{font-weight:600}
 #clearing #noteText{font-weight:400;line-height:1.5}
-:is(#noteForm,#editLineForm,#locationForm) :focus-visible{outline:2px solid #3174a9;outline-offset:2px}
+:is(#noteForm,#editLineForm,#locationForm,#groupForm) :focus-visible{outline:2px solid #3174a9;outline-offset:2px}
 :is(#noteError,#editLineError,#locationError){margin:0;color:#a32626}
 :is(#noteError,#editLineError,#locationError):empty{display:none}
-:is(#noteForm,#editLineForm,#locationForm) footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+:is(#noteForm,#editLineForm,#locationForm,#groupForm) footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 
 #locationLine{margin:6px 0 0}
 #locationHint{margin:0;line-height:1.5}
@@ -173,11 +173,11 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
  #clearing .cl-choice-trailing{gap:4px}
  #clearing .cl-choice-trailing svg{width:16px;height:16px}
  #clearing .cl-line-card{padding:10px}
- #clearing :is(#noteDialog,#editLineDialog,#locationDialog){position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;border-radius:18px 18px 0 0;max-height:90dvh}
- #clearing :is(#noteForm,#editLineForm,#locationForm){padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
- #clearing :is(#noteForm,#editLineForm,#locationForm) :is(input,select,textarea){font-size:16px}
- #clearing :is(#noteForm,#editLineForm,#locationForm) footer button{flex:1;min-height:48px}
- @media(prefers-reduced-motion:no-preference){#clearing :is(#noteDialog,#editLineDialog,#locationDialog)[open]{animation:cl-sheet-in .18s ease-out}}
+ #clearing :is(#noteDialog,#editLineDialog,#locationDialog,#groupDialog){position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;border-radius:18px 18px 0 0;max-height:90dvh}
+ #clearing :is(#noteForm,#editLineForm,#locationForm,#groupForm){padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+ #clearing :is(#noteForm,#editLineForm,#locationForm,#groupForm) :is(input,select,textarea){font-size:16px}
+ #clearing :is(#noteForm,#editLineForm,#locationForm,#groupForm) footer button{flex:1;min-height:48px}
+ @media(prefers-reduced-motion:no-preference){#clearing :is(#noteDialog,#editLineDialog,#locationDialog,#groupDialog)[open]{animation:cl-sheet-in .18s ease-out}}
 }
 @keyframes cl-sheet-in{from{transform:translateY(20px);opacity:.6}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:no-preference){#clearing .cl-status-chip{transition:background-color .18s,color .18s}}
@@ -187,3 +187,26 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 @keyframes cl-status-update{from{box-shadow:0 0 0 3px #0863cd55;transform:translateY(3px)}to{box-shadow:0 0 0 0 transparent;transform:translateY(0)}}
 
 .cl-linked-group{border:1px solid #568ec5;border-inline-start:4px solid #568ec5;border-radius:12px;padding:10px;display:grid;gap:8px;margin:8px 0}.cl-linked-group h3,.cl-linked-group p{margin:0}.cl-linked-group .cl-line-card{margin:0;min-width:0}
+
+/* Group dialog: same visual language as the existing clearing dialogs. */
+#clearing #groupDialog{width:min(34rem,calc(100% - 2rem));max-height:85dvh;box-sizing:border-box}
+#clearing #groupForm{min-width:0;gap:14px}
+#clearing #groupForm header p{margin:8px 0 0;line-height:1.5}
+#clearing #groupForm .cl-group-name input{width:100%;font-weight:400;font-size:16px}
+#clearing .cl-group-counter{margin:0;color:#526478;font-size:14px;font-weight:600}
+#clearing .cl-group-options{display:grid;gap:7px;max-height:min(38dvh,320px);overflow-y:auto;overscroll-behavior:contain;padding:3px;min-height:0}
+#clearing #groupForm .cl-group-option{display:flex;align-items:center;gap:12px;min-height:50px;padding:12px;border:1px solid #d5dbe3;border-radius:10px;background:#fff;cursor:pointer}
+#clearing #groupForm .cl-group-option:has(input:checked){background:#e5f1ff;border-color:#3174a9}
+#clearing #groupForm .cl-group-option:has(input:disabled){opacity:.55;cursor:not-allowed}
+#clearing #groupForm .cl-group-option input{width:22px;height:22px;min-height:0;flex:0 0 22px;margin:0;padding:0;accent-color:#153352}
+#clearing .cl-group-option-text{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#clearing .cl-group-option-text small{color:#526478;font-weight:400}
+#clearing .cl-group-error{margin:0;padding:10px 12px;border:1px solid #f1c4c4;background:#fff2f2;color:#a32626;border-radius:8px;line-height:1.4;font-size:14px}
+#clearing .cl-group-error:empty{display:none}
+#clearing #groupForm footer{border-top:1px solid #d5dbe3;padding-top:12px}
+#clearing #groupForm .cl-group-unlink{color:#a32626}
+@media(max-width:600px){
+ #clearing #groupDialog{width:100%;max-height:90dvh}
+ #clearing #groupForm footer .cl-primary{flex:1 0 100%}
+ #clearing .cl-group-options{max-height:34dvh}
+}
