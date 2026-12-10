@@ -60,6 +60,21 @@ async function open(file,scenario){
  byId('back').click();assert.equal(byId('search').value,'baum');assert.equal(choices().length,1);byId('searchDirect').click();assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('results').querySelector('mark').textContent.toLowerCase(),'baum');
  byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(byId('results').querySelector('[data-line-id="c"]'));byId('back').click();byId('back').click();assert.equal(byId('search').value,'');assert.equal(choices().length,2);
  search('STMT-6');assert.equal(choices().length,1);byId('search').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',cancelable:true}));assert.equal(byId('viewTitle').textContent,'STMT-6');assert(byId('results').querySelector('[data-line-id="b"]'));assert.deepEqual(errors,[]);assert.equal(w.saved.length,0);w.close();checked++;
+ const mobileRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen:{
+  mine:{nummer:'LRBT-999',gemeindeId:'town',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',abschnitt:'',bemerkung:'Eigene Arbeit'},
+  open:{nummer:'LRBT-100',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:''},
+  done:{nummer:'LRBT-200',gemeindeId:'town',stationsnummer:'STMT-5',status:'erledigt',abschnitt:'',bemerkung:'Erledigte Arbeit'},
+  other:{nummer:'LRMT-400',gemeindeId:'other',stationsnummer:'STMT-8',status:'offen',abschnitt:''}}};
+ ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:mobileRecords}));
+ const statusButton=status=>w.document.querySelector('[data-status-filter="'+status+'"]');
+ statusButton('inArbeit').click();assert.equal(statusButton('inArbeit').getAttribute('aria-pressed'),'true');assert.equal(choices().length,1);
+ choices()[0].querySelector('.cl-progress').click();assert.equal(byId('viewTitle').textContent,'Tafers');assert.equal(choices().length,1);choices()[0].click();
+ assert.equal(byId('filter').value,'inArbeit');assert.equal(byId('results').querySelectorAll('[data-line-id]').length,1);assert(byId('results').querySelector('.cl-own-work'));
+ byId('resetFilters').click();assert.equal(byId('filter').value,'');assert.equal(byId('results').querySelectorAll('[data-line-id]').length,3);assert.equal(byId('results').querySelector('[data-line-id]').dataset.lineId,'mine');
+ const completed=byId('results').querySelector('[data-line-id="done"]');assert(completed.querySelector('.cl-line-detail').hidden);completed.querySelector('.cl-expand').click();assert(!completed.querySelector('.cl-line-detail').hidden);
+ completed.querySelector('.cl-expand').click();assert(completed.querySelector('.cl-line-detail').hidden);search('Erledigte Arbeit');assert(!byId('results').querySelector('[data-line-id="done"] .cl-line-detail').hidden);search('');
+ byId('filterToggle').click();assert(!byId('filterPanel').hidden);byId('type').value='LRMT';byId('type').dispatchEvent(new w.Event('change'));assert.equal(byId('results').querySelectorAll('[data-line-id]').length,0);byId('resetFilters').click();assert.equal(byId('results').querySelectorAll('[data-line-id]').length,3);
+ assert(!byId('results').querySelector('.cl-admin-menu'));assert(!byId('results').querySelector('.cl-start'));assert.equal(w.saved.length,0);assert.deepEqual(errors,[]);w.close();checked++;
  const templateRights={...permissions,baustellen:'edit',materialvorlagen:'none'};
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:templateRights}));assert(!w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.notEqual(w.document.getElementById('vorlageModal').style.display,'block');assert(w.LagerAccess.write('baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:{...templateRights,materialvorlagen:'edit'}}));assert(w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.equal(w.document.getElementById('vorlageModal').style.display,'block');assert.deepEqual(errors,[]);w.close();checked++;
