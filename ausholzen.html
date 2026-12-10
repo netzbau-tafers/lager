@@ -1,4 +1,4 @@
-<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausholzen – Lagermanager</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="navigation.css?v=20261005-menu-style"><link rel="stylesheet" href="ausholzen.css?v=20261210-mobile-ui">
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ausholzen – Lagermanager</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="navigation.css?v=20261005-menu-style"><link rel="stylesheet" href="ausholzen.css?v=20261210-line-groups">
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script><script src="zugriffsrechte.js?v=20261209-ausholzen"></script></head>
 <body class="ausholzen-page"><p id="session" role="status">Anmeldung und Berechtigungen werden geprüft …</p><div id="appContent" style="display:none"><div id="dropdownMenu" class="dropdown-menu"><button data-page="home" onclick="location.href='home.html'">Startseite</button><button data-page="index">Kabellager</button><button data-page="baustellen">Baustellenmaterial</button><button data-page="kabelreport">Kabel Report</button><button data-page="archiv">Archiv</button><button data-page="logs">Protokoll</button><button data-page="profil" onclick="location.href='profil.html'">Profil</button><button class="logout-safe" onclick="firebase.auth().signOut().then(()=>location.replace('home.html'))">Abmelden</button></div>
 <main id="clearing"><nav id="clearingPath" class="cl-path" aria-label="Pfad in Ausholzen"></nav>
@@ -15,7 +15,7 @@
     <header><h2 id="editLineTitle">Leitung bearbeiten</h2></header>
     <label>Gemeinde<select name="gemeindeId" required></select></label>
     <label>Leitungsnummer (LRBT / LRMT)<input name="nummer" maxlength="40" required></label>
-    <label>Station<input name="stationsnummer" maxlength="40"></label>
+    <label>Station auswählen oder eingeben<input name="stationsnummer" maxlength="40" list="editStationChoices"><datalist id="editStationChoices"></datalist></label>
     <label>Abschnitt<input name="abschnitt" maxlength="120"></label>
     <label>Bemerkung<textarea name="bemerkung" rows="3" maxlength="2000"></textarea></label>
     <p id="editLineError" role="alert"></p>
@@ -48,4 +48,4 @@
   appId: "1:389541837675:web:db580ce67c57a9a16dea2e",
   measurementId: "G-B5MJGD3108"
 };
-firebase.initializeApp(firebaseConfig);</script><script src="ausholzen.js?v=20261210-browser-back"></script><script src="navigation.js?v=20261209-overview-count-fix"></script></body></html>
+firebase.initializeApp(firebaseConfig);</script><script src="ausholzen.js?v=20261210-line-groups"></script><script src="navigation.js?v=20261209-overview-count-fix"></script></body></html>
