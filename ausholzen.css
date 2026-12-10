@@ -85,3 +85,16 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 @keyframes cl-back{from{opacity:.45;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:550px){#clearing .cl-view-head{padding:14px}#clearing .cl-view-head h1{font-size:25px}#clearing .cl-path{font-size:13px}#clearing #back{font-size:13px;min-height:40px;padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){#clearing #results.cl-enter-forward,#clearing #results.cl-enter-back{animation:none}#clearing .cl-choice .cl-municipality:active{transform:none}}
+
+/* Search UI stays inside Ausholzen. */
+#clearing .cl-search-field{position:relative;flex:1 1 250px;min-width:0}
+#clearing .cl-search-field input{width:100%;padding-right:52px}
+#clearing .cl-search-field input::-webkit-search-cancel-button{display:none}
+#clearing #searchClear{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;padding:0;border:0;background:transparent;font-size:25px;color:#526478}
+#clearing .cl-search-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#clearing .cl-search-summary:has(#searchStatus[hidden]){display:none}
+#clearing #searchStatus{margin:0;color:#526478;font-size:14px;font-weight:600}
+#clearing #searchDirect{color:#0863cd;font-weight:600}
+#clearing .cl-hit-count{background:#e5f1ff;color:#164f94;border-radius:6px;padding:4px 8px;font-weight:700;white-space:nowrap}
+#clearing .cl-match{background:#fff0a8;color:#19334f;border-radius:2px}
+#clearing .cl-choice-trailing{flex-wrap:wrap;justify-content:flex-end}
