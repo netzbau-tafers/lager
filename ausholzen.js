@@ -100,18 +100,24 @@ const groupMembers=x=>x.groupId?items.filter(y=>y.groupId===x.groupId&&y.gemeind
 function editGroup(x){
  if(!master()||!online()||busy)return;
  const dialog=el('dialog'),form=el('form'),title=el('h2','Leitungen verknüpfen'),hint=el('p','Alle Nummern derselben physischen Leitung auswählen.','cl-meta');
- dialog.id='groupDialog';dialog.setAttribute('aria-label','Leitungen verknüpfen');
+ dialog.id='groupDialog';title.id='groupTitle';dialog.setAttribute('aria-labelledby',title.id);form.id='groupForm';
  const candidates=items.filter(y=>y.gemeindeId===x.gemeindeId&&stationOf(y)===stationOf(x));
  const existing=groupMembers(x),checks=new Map();
  const groupName=el('input');groupName.maxLength=120;groupName.placeholder='Gruppenname (optional)';groupName.value=x.groupName||'';
- form.append(title,hint,groupName);
+ const header=el('header');header.append(title,hint);
+ const nameLabel=el('label','Gruppenname (optional)');nameLabel.className='cl-group-name';groupName.placeholder='z. B. Freileitung Dorf';nameLabel.append(groupName);
+ const list=el('div',undefined,'cl-group-options');list.setAttribute('role','group');list.setAttribute('aria-label','Leitungen auswählen');
+ const counter=el('p',undefined,'cl-group-counter');counter.setAttribute('aria-live','polite');
+ form.append(header,nameLabel,counter,list);
  for(const y of candidates){
   const label=el('label'),check=el('input');check.type='checkbox';check.checked=existing.some(z=>z.id===y.id);check.disabled=!!y.groupId&&y.groupId!==x.groupId;
-  label.append(check,document.createTextNode(' '+y.nummer+(y.abschnitt?' · '+y.abschnitt:'')+(check.disabled?' (andere Gruppe)':'')));form.append(label);checks.set(y.id,check);
+  label.className='cl-group-option';const text=el('span',undefined,'cl-group-option-text');text.append(el('strong',y.nummer+(y.abschnitt?' · '+y.abschnitt:'')));if(check.disabled)text.append(el('small','Bereits in anderer Gruppe'));
+  label.append(check,text);list.append(label);checks.set(y.id,check);check.addEventListener('change',refreshSelection);
  }
- const error=el('p');error.setAttribute('role','alert');
+ const error=el('p',undefined,'cl-group-error');error.setAttribute('role','alert');
  const footer=el('footer'),cancel=button('Abbrechen',()=>dialog.close()),save=button('Verknüpfung speichern',()=>persist(false),'cl-primary'),unlink=button('Gruppe auflösen',()=>persist(true));
- footer.append(cancel);if(x.groupId)footer.append(unlink);footer.append(save);form.append(error,footer);dialog.append(form);document.body.append(dialog);
+ footer.append(cancel);if(x.groupId){unlink.classList.add('cl-group-unlink');footer.append(unlink);}footer.append(save);form.append(error,footer);dialog.append(form);$('clearing').append(dialog);refreshSelection();
+ function refreshSelection(){const count=[...checks.values()].filter(check=>check.checked).length;counter.textContent=count+' von '+candidates.length+' Leitungen ausgewählt';save.disabled=count<2;}
  form.addEventListener('submit',e=>e.preventDefault());dialog.addEventListener('close',()=>{dismissOverlay(dialog.id);dialog.remove();});dialog.showModal();pushOverlay(dialog.id);
  async function persist(remove){
   const chosen=remove?[]:candidates.filter(y=>checks.get(y.id).checked);
@@ -126,7 +132,7 @@ function editGroup(x){
    for(let i=0;i<affected.length;i++){const y=affected[i],d=snaps[i].data();if(!snaps[i].exists||d.gemeindeId!==y.gemeindeId||stationOf(d)!==stationOf(y)||(d.groupId||'')!==(y.groupId||'')||(d.groupName||'')!==(y.groupName||''))throw Error('Gruppe wurde inzwischen geändert. Bitte erneut öffnen.');}
    refs.forEach((ref,i)=>{const keep=chosen.some(y=>y.id===affected[i].id);tx.update(ref,{groupId:keep?id:'',groupName:keep?label:'',updatedAt:stamp()});});
   }));
-  if(saved)dialog.close();else{error.textContent=$('feedback').textContent;for(const control of form.elements)control.disabled=false;for(const y of candidates)if(y.groupId&&y.groupId!==x.groupId)checks.get(y.id).disabled=true;}
+  if(saved)dialog.close();else{error.textContent=$('feedback').textContent;for(const control of form.elements)control.disabled=false;for(const y of candidates)if(y.groupId&&y.groupId!==x.groupId)checks.get(y.id).disabled=true;refreshSelection();}
  }
 }
 const viewPositions=new Map();
