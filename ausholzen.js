@@ -23,7 +23,7 @@ function adminMenu(x,blocked){
  panel.append(action('Bearbeiten',()=>editLine(x)));
  panel.append(action('Leitungen verknüpfen',()=>editGroup(x)));
  panel.append(action('Standort ändern',()=>editLocation(x)));
- panel.append(action('Status zurücksetzen',()=>{if(confirm('Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked||x.status==='offen'));
+ panel.append(action('Status zurücksetzen',()=>{if(confirm(groupMembers(x).length>1?'Status aller verknüpften Leitungen zurücksetzen? Beginn und Ende werden entfernt.':'Status auf offen zurücksetzen? Beginn und Ende werden entfernt.'))transition(x,'offen');},undefined,blocked||groupMembers(x).every(y=>y.status==='offen')));
  panel.append(action('Löschen',()=>{if(confirm(x.nummer+' endgültig löschen?'))operate(()=>lines.doc(x.id).delete());},'cl-delete'));
  toggle.addEventListener('click',()=>closeAdminMenus(menu));
  menu.append(toggle,panel);return menu;
@@ -404,23 +404,31 @@ function render(){
    if(x.finishedAt)detail.append(el('p','Beendet: '+x.finishedName+' · '+date(x.finishedAt),'cl-meta'));
    if(x.bemerkung){const note=el('p',undefined,'cl-note-text');note.append(actionIcon('note'));const content=el('span');highlight(content,x.bemerkung,query);note.append(content);detail.append(note);}
    const actions=el('div',undefined,'cl-actions');
+   const members=groupMembers(x),linked=members.length>1;
    if(writable()){
-    if(x.status==='offen'){const start=button('In Arbeit',()=>transition(x,'inArbeit'),'cl-start cl-main-action',blocked);start.prepend(actionIcon('play'));actions.append(start);}
-    if(x.status==='inArbeit'&&(master()||x.startedBy===auth.currentUser.uid)){const finish=button('Beenden',()=>transition(x,'erledigt'),'cl-finish cl-main-action',blocked);finish.prepend(actionIcon('check'));actions.append(finish);}
+    if(!linked&&x.status==='offen'){const start=button('In Arbeit',()=>transition(x,'inArbeit'),'cl-start cl-main-action',blocked);start.prepend(actionIcon('play'));actions.append(start);}
+    if(!linked&&x.status==='inArbeit'&&(master()||x.startedBy===auth.currentUser.uid)){const finish=button('Beenden',()=>transition(x,'erledigt'),'cl-finish cl-main-action',blocked);finish.prepend(actionIcon('check'));actions.append(finish);}
     const noteButton=button('',()=>editNote(x),'cl-icon-button cl-secondary-action',blocked);
     noteButton.append(actionIcon('note'),el('span','Bemerkung','cl-action-label'));noteButton.setAttribute('aria-label','Bemerkung bearbeiten');noteButton.title='Bemerkung bearbeiten';noteButton.dataset.noteId=x.id;
     actions.append(noteButton);
    }
    if(Number.isFinite(x.lat)&&Number.isFinite(x.lng)){const link=el('a',undefined,'cl-link cl-secondary-action');link.append($('locationIcon').content.cloneNode(true),el('span','Standort öffnen','cl-action-label'));link.setAttribute('aria-label','Standort öffnen');link.title='Standort öffnen';link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.lat+','+x.lng);link.target='_blank';link.rel='noopener noreferrer';actions.append(link);}
    if(actions.children.length)detail.append(actions);card.append(detail);
-   const members=groupMembers(x);
-   if(x.groupId&&members.length>1){
+   if(linked){
     let wrapper=groupedRoots.get(x.groupId);
     if(!wrapper){
      wrapper=el('section',undefined,'cl-linked-group');
      const done=members.filter(y=>y.status==='erledigt').length;
      wrapper.append(el('h3','↔ '+(x.groupName||'Verknüpfte Leitungen')),el('p',done+' von '+members.length+' erledigt','cl-meta'));
      const bar=el('div',undefined,'cl-progress'),segment=el('span');segment.style.width=(done/members.length*100)+'%';bar.append(segment);wrapper.append(bar);
+     const groupActions=el('div',undefined,'cl-actions cl-group-actions');
+     const open=members.some(y=>y.status==='offen');
+     const active=members.filter(y=>y.status==='inArbeit');
+     if(writable()){
+      if(open){const start=button('In Arbeit',()=>transition(x,'inArbeit'),'cl-start cl-main-action',blocked||active.some(y=>!master()&&y.startedBy!==auth.currentUser.uid));start.prepend(actionIcon('play'));groupActions.append(start);}
+      if(!open&&active.length){const finish=button('Beenden',()=>transition(x,'erledigt'),'cl-finish cl-main-action',blocked||active.some(y=>!master()&&y.startedBy!==auth.currentUser.uid));finish.prepend(actionIcon('check'));groupActions.append(finish);}
+     }
+     if(groupActions.children.length)wrapper.append(groupActions);
      groupedRoots.set(x.groupId,wrapper);root.append(wrapper);
     }
     wrapper.append(card);
@@ -433,7 +441,30 @@ function render(){
  if(focusLine!==null){const target=[...root.querySelectorAll('[data-line-id]')].find(node=>node.dataset.lineId===focusLine);if(target){focusLine=null;target.focus({preventScroll:true});target.scrollIntoView?.({block:'center'});}}
 }
 async function operate(fn){if(busy||!writable()||!online())return;busy=true;tell('Wird gespeichert …');render();try{await fn();tell('Gespeichert.');return true;}catch(e){tell(e.code==='permission-denied'?'Keine Berechtigung oder Firestore-Regeln noch nicht veröffentlicht.':e.message||'Speichern fehlgeschlagen.',true);}finally{busy=false;render();window.dispatchEvent(new Event('lager-overview-changed'));}}
-function transition(x,next){return operate(()=>db.runTransaction(async tx=>{const ref=lines.doc(x.id),snap=await tx.get(ref);if(!snap.exists||snap.data().status!==x.status)throw Error('Status wurde inzwischen geändert.');const d=snap.data(),patch={status:next,updatedAt:stamp()};if(next==='inArbeit'&&d.status==='offen')Object.assign(patch,{startedBy:auth.currentUser.uid,startedName:name(),startedAt:stamp()});else if(next==='erledigt'&&d.status==='inArbeit'&&(master()||d.startedBy===auth.currentUser.uid))Object.assign(patch,{finishedBy:auth.currentUser.uid,finishedName:name(),finishedAt:stamp()});else if(next==='offen'&&master())Object.assign(patch,{startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null});else throw Error('Statuswechsel nicht erlaubt.');tx.update(ref,patch);}));}
+function transition(x,next){
+ const members=groupMembers(x),uid=auth.currentUser?.uid,administrator=master(),workerName=name();
+ return operate(()=>db.runTransaction(async tx=>{
+  if(auth.currentUser?.uid!==uid)throw Error('Benutzer wurde gewechselt.');
+  const refs=members.map(y=>lines.doc(y.id)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+  const current=snaps.map((snap,i)=>{
+   const y=members[i],d=snap.data();
+   if(!snap.exists||d.status!==y.status||d.startedBy!==y.startedBy||d.gemeindeId!==y.gemeindeId||stationOf(d)!==stationOf(y)||(d.groupId||'')!==(y.groupId||''))throw Error('Status oder Gruppe wurde inzwischen geändert.');
+   return d;
+  });
+  if(next==='inArbeit'&&current.some(d=>d.status==='inArbeit'&&!administrator&&d.startedBy!==uid))throw Error('Eine Leitung ist bereits einem anderen Mitarbeiter zugeordnet.');
+  if(next==='erledigt'&&current.some(d=>d.status==='offen'))throw Error('Bitte zuerst alle offenen Leitungen in Arbeit setzen.');
+  for(let i=0;i<current.length;i++){
+   const d=current[i],patch={status:next,updatedAt:stamp()};
+   if(d.status===next)continue;
+   if(next==='inArbeit'&&d.status==='erledigt')continue;
+   if(next==='inArbeit'&&d.status==='offen')Object.assign(patch,{startedBy:uid,startedName:workerName,startedAt:stamp()});
+   else if(next==='erledigt'&&d.status==='inArbeit'&&(administrator||d.startedBy===uid))Object.assign(patch,{finishedBy:uid,finishedName:workerName,finishedAt:stamp()});
+   else if(next==='offen'&&administrator)Object.assign(patch,{startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null});
+   else throw Error('Statuswechsel nicht erlaubt.');
+   tx.update(refs[i],patch);
+  }
+ }));
+}
 function updateField(x,patch){return operate(()=>db.runTransaction(async tx=>{const ref=lines.doc(x.id),snap=await tx.get(ref);if(!snap.exists)throw Error('Leitung wurde gelöscht.');const d=snap.data();if(Object.keys(patch).some(k=>d[k]!==x[k]))throw Error('Eintrag wurde inzwischen geändert. Bitte erneut öffnen.');tx.update(ref,{...patch,updatedAt:stamp()});}));}
 const noteDialog=$('noteDialog'), noteText=$('noteText');
 let noteLine=null, savingNote=false;
