@@ -33,8 +33,8 @@ async function open(file,scenario){
  pointer('pointerdown',100);pointer('pointerup',200);assert.deepEqual(copied,[]);
  pointer('pointerdown',300);pointer('pointermove',400,40);pointer('pointerup',900);assert.deepEqual(copied,[]);
  pointer('pointerdown',1000);pointer('pointercancel',1200);pointer('pointerup',1600);assert.deepEqual(copied,[]);
- pointer('pointerdown',1700);pointer('pointerup',2250);await Promise.resolve();assert.deepEqual(copied,['LRBT-100']);assert.equal(w.document.getElementById('copyToast').textContent,'LRBT-100 kopiert');
- copyTarget.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await Promise.resolve();assert.deepEqual(copied,['LRBT-100','LRBT-100']);
+ pointer('pointerdown',1700);pointer('pointerup',2250);await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(copied,['LRBT-100']);assert.equal(w.document.getElementById('copyToast').textContent,'LRBT-100 kopiert');
+ copyTarget.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(copied,['LRBT-100','LRBT-100']);
  assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
  const byId=id=>w.document.getElementById(id);
