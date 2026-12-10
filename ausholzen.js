@@ -7,6 +7,15 @@ const writable=()=>!!auth.currentUser&&LagerAccess.write('ausholzen');
 const online=()=>ready.every(Boolean)&&cached.every(v=>!v);
 const name=()=>String(localStorage.getItem('lagerUsername')||auth.currentUser?.email||'').slice(0,120);
 const labels={offen:'Offen',inArbeit:'In Arbeit',erledigt:'✓ Erledigt'};
+ // Geografische Reihenfolge der Gemeindegruppen (Sense-Unterland bis Oberland).
+ const municipalityOrder=new Map(["Wünnewil-Flamatt","Überstorf","Schmitten","St. Antoni","Heitenried","Tafers","St. Ursen","Alterswil","Rechthalten","Tentlingen","Giffers","Brünisried","St. Silvester","Plasselb","Plaffeien"].map((town,index)=>[municipalityKey(town),index]));
+ function municipalityKey(value){return String(value??'').trim().toLocaleLowerCase('de-CH').replace(/[\s.\-]+/g,'');}
+ function municipalityRank(value){
+ return municipalityKey(value)==='schwarzsee'?municipalityOrder.size+1:(municipalityOrder.get(municipalityKey(value))??municipalityOrder.size);
+}
+ function compareMunicipalities(a,b){
+ return municipalityRank(a.name)-municipalityRank(b.name)||a.name.localeCompare(b.name,'de-CH');
+}
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 function button(label,fn,cls,disabled=false){const b=el('button',label,cls);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
 function closeAdminMenus(except=null,restoreFocus=false){
@@ -365,7 +374,7 @@ function render(){
  direct.hidden=!query||!ready.every(Boolean)||matching.length!==1||stationOpen;
  direct.onclick=direct.hidden?null:()=>openSearchLine(matching[0]);
  if(!selected){
- for(const t of [...municipalities].sort((a,b)=>a.name.localeCompare(b.name,'de-CH'))){
+ for(const t of [...municipalities].sort(compareMunicipalities)){
   const list=items.filter(x=>x.gemeindeId===t.id),hits=matching.filter(x=>x.gemeindeId===t.id);
   if(($('type').value||$('filter').value)&&!hits.length)continue;
   if(query&&!includesQuery(t.name,query)&&!hits.length)continue;
