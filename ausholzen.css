@@ -182,3 +182,6 @@ body.ausholzen-page .nt-toggle{font-family:Arial,sans-serif;font-weight:600}
 @keyframes cl-sheet-in{from{transform:translateY(20px);opacity:.6}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:no-preference){#clearing .cl-status-chip{transition:background-color .18s,color .18s}}
 @media(max-height:420px){#clearing .cl-toolbar{position:static}}
+
+@media(prefers-reduced-motion:no-preference){#clearing .cl-status-changed{animation:cl-status-update .32s ease-out}}
+@keyframes cl-status-update{from{box-shadow:0 0 0 3px #0863cd55;transform:translateY(3px)}to{box-shadow:0 0 0 0 transparent;transform:translateY(0)}}
