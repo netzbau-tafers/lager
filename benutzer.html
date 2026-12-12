@@ -204,7 +204,19 @@
 <div id="userList"></div>
 </main>
 <style>
-.user-card{padding:20px;margin-top:18px;border:1px solid #d5dbe3;border-radius:12px}.user-card h2{font-size:19px;margin:0 0 8px}.user-meta{overflow-wrap:anywhere;color:#526478;font-size:14px}.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.permission-grid label{display:flex;flex-direction:column;gap:8px}.permission-grid select{padding:10px;border:1px solid #ccd5df;border-radius:8px;background:white;font:inherit}.user-feedback{min-height:20px;font-size:14px}.user-card .delete-account{background:#b3261e;margin-left:8px}.user-card .delete-account:hover{background:#8d1e18}.user-card button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}@media(max-width:680px){.permission-grid{grid-template-columns:1fr}.user-card{padding:14px}}
+.user-card{padding:20px;margin-top:18px;border:1px solid #d5dbe3;border-radius:12px}
+#userAdmin details.user-card{--inset:16px;padding:0 var(--inset);margin-top:10px}
+#userAdmin details.user-card[open]{padding-bottom:var(--inset)}
+.user-card>summary{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;cursor:pointer;list-style:none;min-height:48px;padding:12px var(--inset);margin:0 calc(-1 * var(--inset));border-radius:12px;overflow-wrap:anywhere}
+.user-card>summary::-webkit-details-marker{display:none}
+.user-card>summary::before{content:'▸';color:#526478;transition:transform .16s ease}
+.user-card[open]>summary::before{transform:rotate(90deg)}
+.user-card>summary strong{flex:1 1 155px;min-width:0;font-size:17px}
+.user-card>summary span{color:#395a78;background:#edf4fb;font-size:13px;border-radius:12px;padding:4px 10px;margin-left:auto}
+.user-card>summary:hover,.user-card[open]>summary{background:#f2f6fa}
+.user-card>summary:focus-visible{outline:2px solid #3498db;outline-offset:2px}
+#originalsHint{font-weight:400;color:#526478;line-height:1.4}
+.user-meta{overflow-wrap:anywhere;color:#526478;font-size:14px}.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.permission-grid label{display:flex;flex-direction:column;gap:8px}.permission-grid select{padding:10px;border:1px solid #ccd5df;border-radius:8px;background:white;font:inherit}.user-feedback{min-height:20px;font-size:14px}.user-card .delete-account{background:#b3261e;margin-left:8px}.user-card .delete-account:hover{background:#8d1e18}.user-card button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}@media(max-width:680px){.permission-grid{grid-template-columns:1fr}.user-card{padding:14px}}
 
 
 /* Permission levels use soft backgrounds while keeping all labels black. */
@@ -264,7 +276,7 @@
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-functions-compat.js"></script>
-<script src="zugriffsrechte.js?v=20261125-stangenlager"></script>
+<script src="zugriffsrechte.js?v=20261212-originalansicht"></script>
 <script src="weihnachts-vorschau.js?v=20261122"></script>
 <script>
     const firebaseConfig = {
@@ -283,7 +295,7 @@
 
 function logout(){if(confirm('Wirklich ausloggen?'))auth.signOut().then(()=>location.href='home.html');}
 </script>
-<script src="benutzer.js?v=20261125-stangenlager"></script>
+<script src="benutzer.js?v=20261212-originalansicht"></script>
 <script>
 (function(){
   const dialog=document.getElementById('newUserPanel'),opener=document.getElementById('openNewUser'),submit=document.getElementById('newUserSubmit');
