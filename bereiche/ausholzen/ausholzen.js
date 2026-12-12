@@ -26,23 +26,24 @@ function closeAdminMenus(except=null,restoreFocus=false){
   menu.open=false;if(restoreFocus)menu.querySelector('summary').focus();
  }
 }
-function lineMenu(x,blocked){
- const admin=adminView();
+function lineMenu(x,blocked,members,group=false){
+ const admin=adminView(),manageLine=admin&&!group;
  const menu=el('details',undefined,'cl-admin-menu'),toggle=el('summary','⋮');
- toggle.setAttribute('aria-label','Weitere Aktionen für '+lineLabel(x)+(x.abschnitt?' · '+x.abschnitt:''));
+ toggle.setAttribute('aria-label','Weitere Aktionen für '+(group?(x.groupName||'Verknüpfte Leitungen'):lineLabel(x)+(x.abschnitt?' · '+x.abschnitt:'')));
  const panel=el('div',undefined,'cl-admin-panel');
  const action=(label,fn,cls,disabled=blocked)=>button(label,()=>{menu.open=false;toggle.focus();fn();},cls,disabled);
- if(admin){
+ if(manageLine){
   panel.append(action('Bearbeiten',()=>editLine(x)));
   panel.append(action('Leitungen verknüpfen',()=>editGroup(x)));
   panel.append(action('Standort ändern',()=>editLocation(x)));
  }
- const members=groupMembers(x);
- const message=members.length===1?'Status auf offen zurücksetzen? Beginn und Ende werden entfernt.':
-  admin?'Status aller verknüpften Leitungen zurücksetzen? Beginn und Ende werden entfernt.':
-  'Alle verknüpften Leitungen mit Status „In Arbeit“ auf „Offen“ zurücksetzen? Erledigte Leitungen bleiben unverändert.';
- panel.append(action('Status zurücksetzen',()=>{if(confirm(message))transition(x,'offen');},undefined,blocked||members.every(y=>y.status==='offen')));
- if(admin)panel.append(action('Löschen',()=>{if(confirm(lineLabel(x)+' endgültig löschen?'))operate(()=>{const batch=db.batch();batch.delete(lines.doc(x.id));batch.delete(originals.doc(x.id));return batch.commit();});},'cl-delete'));
+ if(group||members.length===1){
+  const message=members.length===1?'Status auf offen zurücksetzen? Beginn und Ende werden entfernt.':
+   admin?'Status aller verknüpften Leitungen zurücksetzen? Beginn und Ende werden entfernt.':
+   'Alle verknüpften Leitungen mit Status „In Arbeit“ auf „Offen“ zurücksetzen? Erledigte Leitungen bleiben unverändert.';
+  panel.append(action('Status zurücksetzen',()=>{if(confirm(message))transition(x,'offen');},undefined,blocked||members.every(y=>y.status==='offen')));
+ }
+ if(manageLine)panel.append(action('Löschen',()=>{if(confirm(lineLabel(x)+' endgültig löschen?'))operate(()=>{const batch=db.batch();batch.delete(lines.doc(x.id));batch.delete(originals.doc(x.id));return batch.commit();});},'cl-delete'));
  toggle.addEventListener('click',()=>closeAdminMenus(menu));
  menu.append(toggle,panel);return menu;
 }
@@ -410,10 +411,11 @@ function render(){
   for(const x of group){
    const card=el('article',undefined,'cl-line-card');card.dataset.status=x.status;card.dataset.lineId=x.id;if(ownWork(x))card.classList.add('cl-own-work');if(changedStatuses.has(x.id))card.classList.add('cl-status-changed');
    if(x.id===focusLine){card.tabIndex=-1;card.style.outline='3px solid #0874ef';if(x.status==='erledigt')expandedDone.add(x.id);}
+   const members=groupMembers(x),linked=members.length>1;
    const heading=el('div',undefined,'cl-line-heading');
    const title=el('h2'),number=el('span');highlight(number,lineLabel(x),query);if(adminView()||x.nummer)enableLineCopy(number,lineLabel(x));title.append(number);if(x.abschnitt){title.append(document.createTextNode(' · '));highlight(title,x.abschnitt,query);}heading.append(title);
    if(adminView()||x.nummer){const copy=button('',()=>void copyLineNumber(lineLabel(x)),'cl-icon-button cl-copy-button');copy.append(actionIcon('copy'));copy.setAttribute('aria-label',lineLabel(x)+' kopieren');copy.title='Bezeichnung kopieren';heading.append(copy);}
-   if(adminView()||(writable()&&x.status==='inArbeit'))heading.append(lineMenu(x,blocked));
+   if(adminView()||(!linked&&writable()&&x.status==='inArbeit'))heading.append(lineMenu(x,blocked,members));
    card.append(heading);
    if(adminView()){const alias=el('p',undefined,'cl-meta');highlight(alias,publicLineLabel(x),query);if(x.nummer)enableLineCopy(alias,x.nummer);card.append(alias);}
    const status=el('div',undefined,'cl-status-row'),chip=el('span',labels[x.status],'cl-status-chip');chip.dataset.status=x.status;status.append(chip);
@@ -431,7 +433,6 @@ function render(){
    if(x.finishedAt)detail.append(el('p','Beendet: '+x.finishedName+' · '+date(x.finishedAt),'cl-meta'));
    if(x.bemerkung){const note=el('p',undefined,'cl-note-text');note.append(actionIcon('note'));const content=el('span');highlight(content,x.bemerkung,query);note.append(content);detail.append(note);}
    const actions=el('div',undefined,'cl-actions');
-   const members=groupMembers(x),linked=members.length>1;
    if(writable()){
     if(!linked&&x.status==='offen'){const start=button('In Arbeit',()=>transition(x,'inArbeit'),'cl-start cl-main-action',blocked);start.prepend(actionIcon('play'));actions.append(start);}
     if(!linked&&x.status==='inArbeit'&&(adminView()||x.startedBy===auth.currentUser.uid)){const finish=button('Beenden',()=>transition(x,'erledigt'),'cl-finish cl-main-action',blocked);finish.prepend(actionIcon('check'));actions.append(finish);}
@@ -446,11 +447,16 @@ function render(){
     if(!wrapper){
      wrapper=el('section',undefined,'cl-linked-group');
      const done=members.filter(y=>y.status==='erledigt').length;
-     wrapper.append(el('h3','↔ '+(x.groupName||'Verknüpfte Leitungen')),el('p',done+' von '+members.length+' erledigt','cl-meta'));
+     const active=members.filter(y=>y.status==='inArbeit');
+     const groupHeading=el('div',undefined,'cl-line-heading');
+     const groupTitle=el('h3','↔ '+(x.groupName||'Verknüpfte Leitungen'));
+     groupTitle.style.overflowWrap='anywhere';
+     groupHeading.append(groupTitle);
+     if(adminView()||(writable()&&active.length))groupHeading.append(lineMenu(x,blocked,members,true));
+     wrapper.append(groupHeading,el('p',done+' von '+members.length+' erledigt','cl-meta'));
      const bar=el('div',undefined,'cl-progress'),segment=el('span');segment.style.width=(done/members.length*100)+'%';bar.append(segment);wrapper.append(bar);
      const groupActions=el('div',undefined,'cl-actions cl-group-actions');
      const open=members.some(y=>y.status==='offen');
-     const active=members.filter(y=>y.status==='inArbeit');
      if(writable()){
       if(open){const start=button('In Arbeit',()=>transition(x,'inArbeit'),'cl-start cl-main-action',blocked||active.some(y=>!adminView()&&y.startedBy!==auth.currentUser.uid));start.prepend(actionIcon('play'));groupActions.append(start);}
       if(!open&&active.length){const finish=button('Beenden',()=>transition(x,'erledigt'),'cl-finish cl-main-action',blocked||active.some(y=>!adminView()&&y.startedBy!==auth.currentUser.uid));finish.prepend(actionIcon('check'));groupActions.append(finish);}
