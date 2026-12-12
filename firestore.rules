@@ -213,11 +213,10 @@ service cloud.firestore {
         (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bemerkung','updatedAt']) ||
           (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId','groupName','lat','lng','bemerkung','abschnitt','updatedAt'])) ||
+          // Station-wide alias updates are master-only and must remain within one batch.
+          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stationsnummer','updatedAt']) && request.resource.data.stationsnummer.size() > 0) ||
           (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId','groupName','gemeindeId','nummer','stationsnummer','stationKey','leitungstyp','abschnitt','bemerkung','updatedAt']) &&
-            exists(/databases/$(database)/documents/ausholzen_gemeinden/$(request.resource.data.gemeindeId)) && existsAfter(privatePath(id)) &&
-            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stationsnummer','updatedAt']) ?
-              request.resource.data.stationsnummer.size() > 0 && request.resource.data.stationsnummer != getAfter(privatePath(id)).data.originalStation :
-              aliasesValid(request.resource.data,id))) ||
+            exists(/databases/$(database)/documents/ausholzen_gemeinden/$(request.resource.data.gemeindeId)) && existsAfter(privatePath(id)) && aliasesValid(request.resource.data,id)) ||
           (resource.data.status == 'offen' && request.resource.data.status == 'inArbeit' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','updatedAt']) &&
             request.resource.data.startedBy == request.auth.uid && request.resource.data.startedAt == request.time) ||
