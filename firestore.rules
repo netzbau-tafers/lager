@@ -204,7 +204,7 @@ service cloud.firestore {
             request.resource.data.status == 'erledigt' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','finishedBy','finishedName','finishedAt','updatedAt']) &&
             request.resource.data.finishedBy == request.auth.uid && request.resource.data.finishedAt == request.time) ||
-          (master() && clearingOpen(request.resource.data) &&
+          ((master() || resource.data.status == 'inArbeit') && clearingOpen(request.resource.data) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt']))
         );
       allow delete: if master() && !existsAfter(privatePath(id));
