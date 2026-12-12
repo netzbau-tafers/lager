@@ -25,6 +25,12 @@
       if(backup&&!backup.querySelector('svg'))backup.prepend(icon('backup'));
       const link=menu.querySelector('[data-page="benutzer"]');
       if(!link)return;
+      // Access checks may add these links after the initial sort.
+      const help=menu.querySelector('[data-page="hilfe-rechtliches"]');
+      if(help && (backup||link).nextElementSibling!==help){
+        help.before(link);
+        if(backup)link.after(backup);
+      }
       if(!link.querySelector('svg'))link.prepend(icon('benutzer'));
       const active=window.location.pathname.endsWith('/benutzer.html');
       link.classList.toggle('active-page',active);
@@ -90,7 +96,13 @@
       if(counts)new MutationObserver(countFromOverview).observe(counts,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
     }
     if(window.LagerAccess&&typeof firebase!=='undefined'&&typeof firebase.firestore==='function'){
-      window.LagerAccess.onAuthStateChanged(user=>{countUser=user;showCount(null);return refreshOverviewCount();});
+      window.LagerAccess.onAuthStateChanged(user=>{
+        if(countUser?.uid!==user?.uid)showCount(null);
+        countUser=user;
+        window.LagerAccess.apply();
+        finishPreview(user);
+        return refreshOverviewCount();
+      });
       window.addEventListener('focus',refreshOverviewCount);
       window.addEventListener('lager-overview-changed',refreshOverviewCount);
     }
@@ -125,12 +137,95 @@
       return rank(a)-rank(b);
     });
     for(const item of orderedItems)menu.append(item);
+    // Carry only the visible layout across a single same-tab menu click.
+    // No stored value is used for access checks or to construct a link.
+    const storageKey='nt-menu-transition';
+    const destinations={uebersicht:'meine-uebersicht.html',kabelreport:'kabel-report.html'};
+    const targetFor=key=>destinations[key]||key+'.html';
+    let pending=!mobile.matches && Boolean(window.LagerAccess && window.firebase?.auth && window.firebase?.firestore);
+    let layout=null;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(storageKey));
+      sessionStorage.removeItem(storageKey);
+      if(pending && !mobile.matches && saved?.target===current && Array.isArray(saved.keys)
+          && Date.now()>=saved.time && Date.now()-saved.time<15000)layout=saved;
+    }catch(_){}
+    window.addEventListener('click',event=>{
+      const item=event.target.closest?.('#dropdownMenu [data-page]');
+      const key=item?.dataset.page;
+      if(!countUser || mobile.matches || !menuOrder.includes(key) || key==='backup' || key==='logout'
+          || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+      const keys=[...menu.children].filter(node=>node.getClientRects().length).map(node=>node.dataset.page);
+      const count=overviewBadge.hidden?null:Number(overviewBadge.textContent);
+      try{
+        sessionStorage.setItem(storageKey,JSON.stringify({target:targetFor(key),time:Date.now(),keys,count,scroll:menu.scrollTop}));
+      }catch(_){}
+    },true);
+
+    // An inert visual copy covers the real controls until Firebase resolves.
+    const preview=document.createElement('div');
+    preview.inert=true;
+    preview.setAttribute('aria-hidden','true');
+    const mask=document.createElement('style');
+    let timeout;
+    if(pending){
+      mask.textContent='.nt-navigation #dropdownMenu > :not(.nt-preview){display:none!important}';
+      document.head.append(mask);
+      if(layout){
+        preview.className='nt-preview';
+        preview.style.display='contents';
+        for(const key of menuOrder){
+          if(!layout.keys.includes(key))continue;
+          const source=menu.querySelector('[data-page="'+key+'"]');
+          const adminLabel={benutzer:'Benutzerverwaltung',backup:'Backup-Verwaltung'}[key];
+          if(!source&&!adminLabel)continue;
+          const heading=source?.classList.contains('nt-section');
+          const row=document.createElement(heading?'div':'button');
+          if(heading){
+            row.className='nt-section';
+            row.textContent=source.textContent;
+          }else{
+            row.type='button';
+            row.classList.toggle('logout-safe',key==='logout');
+            row.classList.toggle('active-page',targetFor(key)===current);
+            row.append(source?.querySelector('svg')?.cloneNode(true)||icon(key),
+              key==='uebersicht'?'Meine Übersicht':adminLabel||source.textContent.trim());
+            if(key==='uebersicht' && Number.isSafeInteger(layout.count)){
+              const badge=overviewBadge.cloneNode(false);
+              badge.hidden=false;
+              badge.textContent=String(layout.count);
+              row.append(badge);
+            }
+          }
+          preview.append(row);
+        }
+        menu.append(preview);
+        if(app)body.append(bar,menu);
+        menu.scrollTop=Number(layout.scroll)||0;
+      }
+      timeout=setTimeout(()=>finishPreview(null),8000);
+    }
+    function finishPreview(user){
+      if(!pending)return;
+      pending=false;
+      clearTimeout(timeout);
+      const scroll=menu.scrollTop;
+      preview.remove();
+      mask.remove();
+      if(layout && app){host.prepend(bar);host.append(menu);}
+      if(layout && user){
+        showCount(layout.count);
+        menu.scrollTop=scroll;
+      }
+      layout=null;
+      sync();
+    }
     let previousFocus=null;
     const backgroundNodes=()=>[...host.children].filter(node=>node!==menu&&node!==backdrop);
     const inertBefore=new Map();
     function sync(){
       const visible=mobile.matches?body.classList.contains('nt-nav-mobile-open'):!body.classList.contains('nt-nav-collapsed');
-      toggle.setAttribute('aria-expanded',String(visible));menu.inert=!visible;
+      toggle.setAttribute('aria-expanded',String(visible));menu.inert=pending||!visible;
       const modal=mobile.matches&&visible;
       if(modal){for(const node of backgroundNodes()){if(!inertBefore.has(node))inertBefore.set(node,node.inert);node.inert=true}}
       else{for(const [node,value]of inertBefore)node.inert=value;inertBefore.clear()}
