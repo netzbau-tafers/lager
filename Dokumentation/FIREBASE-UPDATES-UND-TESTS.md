@@ -13,10 +13,8 @@ Tests mit Node.js 22 und Java 21:
 - Syntaxpruefung aller Cloud Functions
 - `functions-user-admin/*.test.cjs`-Tests
 - Benutzererstellung, Benutzerverwaltung, Passwort- und Push-Tests
-- Fahrzeuge und Fahrtenbuch
 - UI-Smoke-Tests
 - Firestore Security Rules im Emulator
-- Fahrzeugtransaktionen und Fahrtenbuch-Integration im Emulator
 
 ### Daten, Kosten und Sicherheit
 

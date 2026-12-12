@@ -60,10 +60,10 @@ service cloud.firestore {
       function validLevel(value) { return value in ['none', 'view', 'edit']; }
       function validAccess() {
         let p = request.resource.data.permissions;
-        return p is map && p.keys().hasOnly(['ausholzen','benutzer','kabellager','stangenlager','baustellen','archiv','kabelreport','logs','spiel','gespart','materialvorlagen','materialScannen','beendete','fahrtenbuch','fahrtenbuchExport','fahrzeuge','fahrzeugeErstellen','fahrzeugeUebernehmen']) &&
+        return p is map && p.keys().hasOnly(['ausholzen','benutzer','kabellager','stangenlager','baustellen','archiv','kabelreport','logs','spiel','gespart','materialvorlagen','materialScannen','beendete']) &&
           p.keys().hasAll(['kabellager','baustellen','archiv','kabelreport','logs','spiel']) &&
           validLevel(p.get('ausholzen','none')) && (master() || p.get('ausholzen','none') == (resource == null ? 'none' : resource.data.get('permissions',{}).get('ausholzen','none'))) && validLevel(p.get('benutzer','none')) && validLevel(p.kabellager) && validLevel(p.get('stangenlager','none')) && validLevel(p.baustellen) && validLevel(p.archiv) &&
-          validLevel(p.kabelreport) && validLevel(p.logs) && validLevel(p.spiel) && validLevel(p.get('gespart', 'none')) && p.get('materialScannen', 'none') in ['none','edit'] && p.get('materialvorlagen', 'none') in ['none', 'edit'] && p.get('beendete', 'none') in ['none','edit'] && p.get('fahrtenbuch', 'none') in ['none','edit'] && p.get('fahrtenbuchExport', 'none') in ['none','edit'] && validLevel(p.get('fahrzeuge', 'none')) && p.get('fahrzeugeErstellen', 'none') in ['none','edit'] && p.get('fahrzeugeUebernehmen', 'none') in ['none','edit'] &&
+          validLevel(p.kabelreport) && validLevel(p.logs) && validLevel(p.spiel) && validLevel(p.get('gespart', 'none')) && p.get('materialScannen', 'none') in ['none','edit'] && p.get('materialvorlagen', 'none') in ['none', 'edit'] && p.get('beendete', 'none') in ['none','edit'] &&
           request.resource.data.keys().hasOnly(['permissions','updatedAt','updatedBy']) &&
           request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
       }
@@ -91,27 +91,6 @@ service cloud.firestore {
       allow get: if userAdminRead() || (signedIn() && request.auth.uid == userId);
       allow list: if userAdminRead();
       allow write: if false;
-    }
-    // Vehicle rights are opt-in; no legacy fallback. Status/history writes are server-only.
-    function readVehicles() { return signedIn() && (master() || (configured() && get(/databases/$(database)/documents/user_access/$(request.auth.uid)).data.get('permissions', {}).get('fahrzeuge', 'none') in ['view','edit'])); }
-    match /fahrzeug_nachtraege/{requestId} {
-      allow read: if readVehicles() && resource.data.targetUid == request.auth.uid;
-      allow write: if false;
-    }
-    match /fahrzeuge/{vehicleId} {
-      allow read: if readVehicles();
-      allow write: if false;
-      match /verlauf/{eventId} {
-        allow read: if readVehicles();
-        allow write: if false;
-      }
-    }
-    match /fahrzeug_favoriten/{userId}/fahrzeuge/{vehicleId} {
-      allow read: if readVehicles() && request.auth.uid == userId;
-      allow create, update: if readVehicles() && request.auth.uid == userId &&
-        exists(/databases/$(database)/documents/fahrzeuge/$(vehicleId)) &&
-        request.resource.data.keys().hasOnly(['updatedAt']) && request.resource.data.updatedAt == request.time;
-      allow delete: if readVehicles() && request.auth.uid == userId;
     }
     // Nur lesbare Jahreskennzahlen; Änderungen erfolgen ausschliesslich serverseitig.
     match /dashboard_stats/{year} {
