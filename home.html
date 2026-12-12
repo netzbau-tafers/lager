@@ -481,7 +481,7 @@ button:hover{
 
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
-<script src="zugriffsrechte.js?v=20261125-stangenlager"></script>
+<script src="zugriffsrechte.js?v=20261212-navigation-v3"></script>
 <script src="weihnachts-vorschau.js?v=20261122"></script>
 <link rel="stylesheet" href="navigation.css?v=20261005-menu-style">
 </head>
@@ -1175,12 +1175,6 @@ document.addEventListener("DOMContentLoaded", loadHomeInfos);
 
 LagerAccess.onAuthStateChanged((user) => {
   if(user){
-    const historyId=new URLSearchParams(location.search).get('vehicleHistory');
-    if(LagerAccess.read('fahrzeuge')&&historyId&&/^[a-zA-Z0-9_-]{1,128}$/.test(historyId)){location.replace('fahrzeuge.html?fahrzeug='+encodeURIComponent(historyId)+'&verlauf=1');return;}
-    const scanId=new URLSearchParams(location.search).get('vehicleScan');
-    if(LagerAccess.read('fahrzeuge')&&scanId&&scanId.length<=128&&!scanId.includes('/')){location.replace('fahrzeuge.html?fahrzeug='+encodeURIComponent(scanId)+'&scan=1');return;}
-    const backfillId=new URLSearchParams(location.search).get('vehicleBackfill');
-    if(LagerAccess.read('fahrzeuge')&&backfillId&&/^[a-zA-Z0-9_-]{1,220}$/.test(backfillId)){location.replace('fahrzeug-bestaetigung.html?nachtrag='+encodeURIComponent(backfillId));return;}
     setNavigationVisibility(user);
     document.getElementById("loginScreen").style.display = "none";
     document.getElementById("appContent").style.display = "block";
@@ -1204,7 +1198,7 @@ LagerAccess.onAuthStateChanged((user) => {
 
   <footer class="app-footer">© 2026 Martin Gross. Alle Rechte vorbehalten. · <a href="datenschutz.html" style="color:inherit;text-decoration:underline;">Datenschutz</a></footer>
 <script src="bobinen-erinnerung.js"></script>
-<script src="navigation.js?v=20261209-overview-count-fix"></script>
+<script src="navigation.js?v=20261212-navigation-v3"></script>
 </body>
 </html>
 

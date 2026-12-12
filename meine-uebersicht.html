@@ -64,8 +64,7 @@ body{
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-functions-compat.js"></script>
-<script src="zugriffsrechte.js?v=20261212-originalansicht"></script>
-<link rel="stylesheet" href="fahrzeuge.css?v=20261010-history-pages">
+<script src="zugriffsrechte.js?v=20261212-navigation-v3"></script>
 <link rel="stylesheet" href="navigation.css?v=20261005-menu-style">
 </head>
 
@@ -85,8 +84,7 @@ body{
 </div>
 <main>
 <div class="overview-heading"><p>Deine Übersicht über die verfügbaren Bereiche.</p><button id="overviewRefresh" type="button">Aktualisieren</button></div>
-<div class="overview-counts"><div class="overview-stat" id="vehicleStat" hidden><strong id="vehicleCount">–</strong><span>Fahrzeugfavoriten</span></div><div class="overview-stat"><strong id="cableCount">–</strong><span>Kabel in Gebrauch</span></div><div class="overview-stat" id="siteStat"><strong id="siteCount">–</strong><span>aktive Baustellen</span></div><div class="overview-stat" id="clearingStat" hidden><strong id="clearingCount">–</strong><span>Leitungen in Arbeit</span></div></div>
-<section class="overview-section" id="myVehiclesSection" aria-labelledby="vehiclesHeading" hidden><h2 id="vehiclesHeading">Meine Fahrzeuge</h2><p class="overview-note">Belegung und Kilometerstand werden automatisch aktualisiert.</p><p id="vehicleStatus" role="status">Fahrzeuge werden geladen …</p><div id="vehicleList" class="vehicle-grid"></div><p><a href="fahrzeuge.html">Alle Fahrzeuge öffnen →</a></p></section>
+<div class="overview-counts"><div class="overview-stat"><strong id="cableCount">–</strong><span>Kabel in Gebrauch</span></div><div class="overview-stat" id="siteStat"><strong id="siteCount">–</strong><span>aktive Baustellen</span></div><div class="overview-stat" id="clearingStat" hidden><strong id="clearingCount">–</strong><span>Leitungen in Arbeit</span></div></div>
 <section class="overview-section" aria-labelledby="cablesHeading"><h2 id="cablesHeading">Meine Kabel in Gebrauch</h2><p class="overview-note">Von dir auf «In Gebrauch» gesetzt</p><div id="myCables" aria-live="polite">Wird geladen …</div></section>
 <section class="overview-section" id="mySitesSection" aria-labelledby="sitesHeading"><h2 id="sitesHeading">Meine aktiven Baustellen</h2><p class="overview-note">Von dir erstellt</p><div id="mySites" class="overview-sites" aria-live="polite">Wird geladen …</div></section>
 <section class="overview-section" id="myClearingSection" aria-labelledby="clearingHeading" hidden><h2 id="clearingHeading">Meine Leitungen in Arbeit</h2><p class="overview-note">Von dir im Bereich Ausholzen auf «In Arbeit» gesetzt</p><div id="myClearing" aria-live="polite">Wird geladen …</div><p><a href="ausholzen.html">Ausholzen öffnen →</a></p></section>
@@ -94,9 +92,6 @@ body{
 </main>
 </div>
 
-<dialog id="vehicleDialog" aria-labelledby="dialogTitle">
-<form id="vehicleForm"><h2 id="dialogTitle"></h2><p id="dialogNote"></p><div id="dialogFields"></div><p id="dialogStatus" role="status"></p><div class="dialog-actions"><button id="dialogCancel" type="button" class="secondary">Abbrechen</button><button id="dialogSave" type="submit">Speichern</button></div></form>
-</dialog>
 <footer class="app-footer">
   © 2026 Martin Gross. Alle Rechte vorbehalten.
 </footer>
@@ -141,8 +136,7 @@ function setNavigationVisibility(user){
 </script>
 
 <script src="meine-uebersicht.js?v=20261212-originalansicht"></script>
-<script src="vendor/qrcode.js"></script><script src="fahrzeuge.js?v=20261010-kompakter-verlauf"></script>
-<script src="navigation.js?v=20261212-private-v2"></script>
+<script src="navigation.js?v=20261212-navigation-v3"></script>
 </body>
 </html>
 

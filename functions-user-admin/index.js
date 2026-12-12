@@ -27,43 +27,6 @@ exports.lagerBobinenPushReminder=onSchedule({schedule:'45 16 * * 1-4',timeZone:'
 exports.lagerPasswordResetLink=callable(service.resetLink);
 exports.lagerOwnPasswordResetLink=callable(service.ownResetLink);
 
-
-const {createVehicles}=require('./vehicles.cjs');
-const vehicles=createVehicles({db:getFirestore(),auth:getAuth(),Timestamp,FieldValue,ErrorType:HttpsError});
-const vehicleCall=handler=>onCall({region:'europe-west1',maxInstances:2},async request=>{try{return await handler(request);}catch(error){if(error instanceof HttpsError)throw error;logger.error('Fahrzeugaktion fehlgeschlagen',{code:error.code||'internal'});throw new HttpsError('internal','Fahrzeugaktion konnte nicht gespeichert werden. Bitte aktualisieren und erneut versuchen.');}});
-exports.lagerCreateVehicle=vehicleCall(vehicles.create);
-exports.lagerEditVehicle=vehicleCall(vehicles.edit);
-exports.lagerDeleteVehicle=vehicleCall(vehicles.remove);
-exports.lagerVehicleAction=vehicleCall(vehicles.action);
-exports.lagerVehicleEditOwnUsage=vehicleCall(vehicles.editOwnUsage);
-
-const {onDocumentCreated}=require('firebase-functions/v2/firestore');
-const {createBackfill,createBackfillNotifier}=require('./vehicle-backfill.cjs');
-const backfill=createBackfill({db:getFirestore(),auth:getAuth(),Timestamp,FieldValue,ErrorType:HttpsError});
-exports.lagerVehicleBackfillUsers=vehicleCall(backfill.recipients);
-exports.lagerVehicleBackfill=vehicleCall(backfill.propose);
-exports.lagerVehicleBackfillReview=vehicleCall(backfill.review);
-exports.lagerVehicleBackfillNotify=onDocumentCreated({document:'fahrzeug_nachtraege/{requestId}',region:'europe-west1',maxInstances:2},createBackfillNotifier({db:getFirestore(),auth:getAuth(),messaging:getMessaging(),logger}));
-
-const {createLogbook}=require("./vehicle-logbook.cjs");
-const logbook=createLogbook({db:getFirestore(),auth:getAuth(),Timestamp,ErrorType:HttpsError});
-exports.lagerVehicleLogbook=vehicleCall(logbook.search);
-exports.lagerVehicleLogbookVehicles=vehicleCall(logbook.catalog);
-
-const {createVehicleExport}=require('./vehicle-export.cjs');
-const vehicleExport=createVehicleExport({db:getFirestore(),auth:getAuth(),Timestamp,ErrorType:HttpsError});
-const exportCall=handler=>onCall({region:'europe-west1',maxInstances:2,timeoutSeconds:540,memory:'512MiB'},handler);
-exports.lagerVehicleExportPrepare=exportCall(vehicleExport.prepare);
-exports.lagerVehicleExportList=exportCall(vehicleExport.list);
-exports.lagerVehicleExportRead=exportCall(vehicleExport.read);
-exports.lagerVehicleExportDelete=exportCall(vehicleExport.remove);
-exports.lagerVehicleExportRestore=exportCall(vehicleExport.restore);
-
-exports.lagerVehicleService=vehicleCall(vehicles.service);
-
-const {createTakeoverNotifier}=require('./vehicle-takeover.cjs');
-exports.lagerVehicleTakeoverNotify=onDocumentCreated({document:'fahrzeuge/{vehicleId}/verlauf/{eventId}',region:'europe-west1',maxInstances:2,retry:false},createTakeoverNotifier({db:getFirestore(),auth:getAuth(),messaging:getMessaging(),logger}));
-
 const schedulerAdmin=require('./scheduler-admin.cjs');
 exports.lagerSchedulerStatus=onCall({region:'europe-west1',maxInstances:2},schedulerAdmin.status);
 exports.lagerSchedulerSet=onCall({region:'europe-west1',maxInstances:2},schedulerAdmin.set);

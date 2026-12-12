@@ -18,8 +18,6 @@
     {title:'Ausholzen',description:'Standardmässig gesperrt. Nur der Hauptadministrator darf den Zugriff freigeben.',keys:['ausholzen']},
     {title:'Stangenlager',description:'Occasion-Material ansehen, erfassen, bearbeiten, reservieren, freigeben und löschen.',keys:['stangenlager']},
     {title:'Baustellenmaterial und Archiv',description:'Materialvorlagen und beendete Baustellen gehören zum Baustellenmaterial; das Archiv hat eine eigene Seite.',keys:['baustellen','materialScannen','materialvorlagen','beendete','archiv']},
-    {title:'Fahrzeuge',description:'Fahrzeugseite und Fahrzeugaktionen in Meine Übersicht',keys:['fahrzeuge','fahrzeugeUebernehmen','fahrzeugeErstellen']},
-    {title:'Fahrtenbuch',description:'Nutzungs- und Tankverlauf sowie Export und Aufräumen auf der Fahrtenbuchseite',keys:['fahrtenbuch','fahrtenbuchExport']},
     {title:'Berichte und Protokoll',description:'Separate Seiten für Kabel Report und Protokoll',keys:['kabelreport','logs']},
     {title:'Spiel',keys:['spiel']}
   ];
@@ -57,11 +55,11 @@
   const titles={hauptadministrator:'Hauptadministrator',administrator:'Administrator',baustellenverantwortlicher:'Baustellenverantwortlicher',mitarbeiter:'Mitarbeiter',techniker:'Techniker',leseberechtigter:'Leseberechtigter'};
   const titleOrder=Object.keys(titles);
   const rolePresets={
-    administrator:{benutzer:'edit',fahrzeuge:'none',fahrzeugeUebernehmen:'none',fahrzeugeErstellen:'none',fahrtenbuch:'none',fahrtenbuchExport:'none',baustellen:'edit',materialScannen:'edit',materialvorlagen:'edit',beendete:'edit',archiv:'edit',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'edit',spiel:'edit'},
-    baustellenverantwortlicher:{benutzer:'none',fahrzeuge:'none',fahrzeugeUebernehmen:'none',fahrzeugeErstellen:'none',fahrtenbuch:'none',fahrtenbuchExport:'none',baustellen:'edit',materialScannen:'edit',materialvorlagen:'edit',beendete:'edit',archiv:'view',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'none',spiel:'edit'},
-    mitarbeiter:{benutzer:'none',fahrzeuge:'none',fahrzeugeUebernehmen:'none',fahrzeugeErstellen:'none',fahrtenbuch:'none',fahrtenbuchExport:'none',baustellen:'edit',materialScannen:'edit',materialvorlagen:'none',beendete:'none',archiv:'none',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'none',spiel:'edit'},
-    techniker:{benutzer:'none',fahrzeuge:'none',fahrzeugeUebernehmen:'none',fahrzeugeErstellen:'none',fahrtenbuch:'none',fahrtenbuchExport:'none',baustellen:'none',materialScannen:'none',materialvorlagen:'none',beendete:'none',archiv:'none',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'none',spiel:'edit'},
-    leseberechtigter:{benutzer:'none',fahrzeuge:'view',fahrzeugeUebernehmen:'none',fahrzeugeErstellen:'none',fahrtenbuch:'none',fahrtenbuchExport:'none',baustellen:'view',materialScannen:'none',materialvorlagen:'none',beendete:'none',archiv:'view',kabellager:'view',stangenlager:'view',kabelreport:'view',logs:'none',spiel:'view'}
+    administrator:{benutzer:'edit',baustellen:'edit',materialScannen:'edit',materialvorlagen:'edit',beendete:'edit',archiv:'edit',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'edit',spiel:'edit'},
+    baustellenverantwortlicher:{benutzer:'none',baustellen:'edit',materialScannen:'edit',materialvorlagen:'edit',beendete:'edit',archiv:'view',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'none',spiel:'edit'},
+    mitarbeiter:{benutzer:'none',baustellen:'edit',materialScannen:'edit',materialvorlagen:'none',beendete:'none',archiv:'none',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'none',spiel:'edit'},
+    techniker:{benutzer:'none',baustellen:'none',materialScannen:'none',materialvorlagen:'none',beendete:'none',archiv:'none',kabellager:'edit',stangenlager:'edit',kabelreport:'view',logs:'none',spiel:'edit'},
+    leseberechtigter:{benutzer:'none',baustellen:'view',materialScannen:'none',materialvorlagen:'none',beendete:'none',archiv:'view',kabellager:'view',stangenlager:'view',kabelreport:'view',logs:'none',spiel:'view'}
   };
 
   function effectivePermissions(row){
@@ -116,7 +114,7 @@
       const permissions=effectivePermissions(row);
       const displaySelects={};
       if(master&&isMainAdmin){
-        for(const [key,name] of [['fahrzeuge','Fahrzeuge anzeigen'],['fahrtenbuch','Fahrtenbuch anzeigen'],['ausholzenOriginale','Originalnamen der Ortschaften und Leitungen anzeigen']]){
+        for(const [key,name] of [['ausholzenOriginale','Originalnamen der Ortschaften und Leitungen anzeigen']]){
           const label=text('label',name),select=document.createElement('select');
           for(const [value,title] of [['edit','Aktiviert'],['none','Deaktiviert']]){const option=text('option',title);option.value=value;select.append(option);}
           select.value=row.masterDisplay?.[key]===false?'none':'edit';colorPermission(select);displaySelects[key]=select;label.append(select);
@@ -128,7 +126,7 @@
           }else groupGrids[key].append(label);
         }
       }
-      for(const [key,name]of Object.entries(LagerAccess.areas)){const label=text('label',name),select=document.createElement('select');for(const [value,title]of (key==='materialScannen'?[['none','Deaktiviert'],['edit','Aktiviert']]:['fahrtenbuch','fahrtenbuchExport'].includes(key)?[['none','Gesperrt'],['edit','Ansehen und bearbeiten']]:['materialvorlagen','beendete','fahrzeugeErstellen','fahrzeugeUebernehmen'].includes(key)?[['none','Nicht erlaubt'],['edit',key==='fahrzeugeUebernehmen'?'Belegte Fahrzeuge übernehmen':key==='fahrzeugeErstellen'?'Neue Fahrzeuge hinzufügen':key==='beendete'?'Archivieren, bearbeiten, wiederherstellen und löschen':'Erstellen, bearbeiten und löschen']]:[['none','Gesperrt'],['view','Nur ansehen'],['edit','Ansehen und bearbeiten']])){const option=text('option',title);option.value=value;select.append(option);}select.value=master?'edit':permissions[key]||'none';select.disabled=(key==='ausholzen'&&!isMainAdmin)||(protectedAccount&&!isMainAdmin)||master||row.id===auth.currentUser?.uid||!mayManage;colorPermission(select);selects[key]=select;label.append(select);groupGrids[key].append(label);}
+      for(const [key,name]of Object.entries(LagerAccess.areas)){const label=text('label',name),select=document.createElement('select');for(const [value,title]of (key==='materialScannen'?[['none','Deaktiviert'],['edit','Aktiviert']]:['materialvorlagen','beendete'].includes(key)?[['none','Nicht erlaubt'],['edit',key==='beendete'?'Archivieren, bearbeiten, wiederherstellen und löschen':'Erstellen, bearbeiten und löschen']]:[['none','Gesperrt'],['view','Nur ansehen'],['edit','Ansehen und bearbeiten']])){const option=text('option',title);option.value=value;select.append(option);}select.value=master?'edit':permissions[key]||'none';select.disabled=(key==='ausholzen'&&!isMainAdmin)||(protectedAccount&&!isMainAdmin)||master||row.id===auth.currentUser?.uid||!mayManage;colorPermission(select);selects[key]=select;label.append(select);groupGrids[key].append(label);}
       grid.addEventListener('change',()=>permissionSections.updateStatuses(selects));
       permissionSections.updateStatuses(selects);
       const permissionsPanel=document.createElement('details');permissionsPanel.className='permissions-panel';permissionsPanel.append(text('summary','Berechtigungen'),grid);card.append(permissionsPanel);const save=text('button','Änderungen speichern');save.type='button';save.hidden=!mayManage;save.disabled=!mayManage;const feedback=text('p','');feedback.className='user-feedback';feedback.setAttribute('role','status');card.append(save,feedback);
@@ -212,7 +210,7 @@
   newPermissionsContainer.addEventListener('change',()=>newSections.updateStatuses(newSelects));
   for(const [key,name]of Object.entries(LagerAccess.areas)){
     const label=text('label',name),select=document.createElement('select');
-    const choices=key==='materialScannen'?[['none','Deaktiviert'],['edit','Aktiviert']]:['fahrtenbuch','fahrtenbuchExport'].includes(key)?[['none','Gesperrt'],['edit','Ansehen und bearbeiten']]:['materialvorlagen','beendete','fahrzeugeErstellen','fahrzeugeUebernehmen'].includes(key)?[['none','Nicht erlaubt'],['edit','Erlaubt']]:[['none','Gesperrt'],['view','Nur ansehen'],['edit','Ansehen und bearbeiten']];
+    const choices=key==='materialScannen'?[['none','Deaktiviert'],['edit','Aktiviert']]:['materialvorlagen','beendete'].includes(key)?[['none','Nicht erlaubt'],['edit','Erlaubt']]:[['none','Gesperrt'],['view','Nur ansehen'],['edit','Ansehen und bearbeiten']];
     for(const [value,title]of choices){const option=text('option',title);option.value=value;select.append(option);}
     if(key==='ausholzen')select.disabled=true;
     colorPermission(select);
