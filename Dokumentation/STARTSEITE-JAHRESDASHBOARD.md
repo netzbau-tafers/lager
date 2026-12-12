@@ -1,6 +1,6 @@
 # Startseite – Jahresdashboard
 
-Die Startseite (`home.html`) enthält vier Jahreskennzahlen, ein interaktives Monatsdiagramm und die zusätzlichen Jahreswerte. **Die zwei bisherigen Buttons oberhalb des Originalbilds bleiben die einzigen Schnellzugriffe.** Weihnachtsbild, Schnee, aktuelle Infos aus `home-infos.json` und bestehende Navigation bleiben unverändert.
+Die Startseite (`home.html`) enthält vier Jahreskennzahlen, ein interaktives Monatsdiagramm und die zusätzlichen Jahreswerte. **Die zwei bisherigen Buttons oberhalb des Originalbilds bleiben die einzigen Schnellzugriffe.** Weihnachtsbild, Schnee, aktuelle Infos aus `bereiche/startseite/home-infos.json` und bestehende Navigation bleiben unverändert.
 
 ## Datenquelle und Lesevorgänge
 

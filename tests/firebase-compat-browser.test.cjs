@@ -13,6 +13,11 @@ const MODULES=['app','auth','firestore','functions','storage','messaging'];
 test('all application CDN imports use one Firebase compat version',()=>{
   const root=path.join(__dirname,'..');
   const files=fs.readdirSync(root).filter(x=>x.endsWith('.html')||x.endsWith('.js'));
+  for(const dir of ['bereiche','gemeinsam']){
+    for(const name of fs.readdirSync(path.join(root,dir),{recursive:true})){
+      if(name.endsWith('.js'))files.push(path.join(dir,name));
+    }
+  }
   let count=0;
   for(const name of files){
     const source=fs.readFileSync(path.join(root,name),'utf8');
