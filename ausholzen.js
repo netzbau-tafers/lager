@@ -271,9 +271,10 @@ function initializeHistory(){
 }
 function showPath(town,stationOpen,visibleLines){
  const level=levelFor(selected,selectedStation),path=$('clearingPath');
- $('viewLevel').textContent='Schritt '+level+' von 3 · '+['Gemeinden','Stationen','Leitungen'][level-1];
+ $('viewLevel').textContent='Schritt '+level+' von 3 · '+['Gemeinden','Ortschaften','Leitungen'][level-1];
  $('viewTitle').textContent=stationOpen?stationLabel(selectedStation):town?.name||'Ausholzen';
- $('subtitle').textContent=stationOpen?town.name+' · '+stationLabel(selectedStation)+' · '+visibleLines.length+' '+(visibleLines.length===1?'Leitung':'Leitungen'):town?'Station auswählen · '+new Set(visibleLines.map(stationOf)).size+' Stationen':'Gemeinde auswählen';
+ const placeCount=town&&!stationOpen?new Set(visibleLines.map(stationOf)).size:0;
+ $('subtitle').textContent=stationOpen?town.name+' · '+stationLabel(selectedStation)+' · '+visibleLines.length+' '+(visibleLines.length===1?'Leitung':'Leitungen'):town?'Ortschaft auswählen · '+placeCount+' '+(placeCount===1?'Ortschaft':'Ortschaften'):'Gemeinde auswählen';
  path.replaceChildren();
  const separator=()=>{const node=el('span','›','cl-path-separator');node.setAttribute('aria-hidden','true');path.append(node);};
  const crumb=(label,action)=>{if(action)path.append(button(label,action));else{const current=el('span',label);current.setAttribute('aria-current','page');path.append(current);}};
@@ -363,8 +364,8 @@ function render(){
  previousStatuses.clear();for(const x of items)previousStatuses.set(x.id,x.status);
  const [a,b,c]=counts(visibleLines);$('openCount').textContent=a;$('workCount').textContent=b;$('doneCount').textContent=c;
  showPath(town,stationOpen,visibleLines);
- $('back').textContent=stationOpen?'← Stationen':'← Gemeinden';
- $('search').placeholder=stationOpen?'Leitung oder Bemerkung suchen':town?'Station oder Leitung suchen':'Gemeinde oder Leitung suchen';
+ $('back').textContent=stationOpen?'← Ortschaften':'← Gemeinden';
+ $('search').placeholder=stationOpen?'Leitung oder Bemerkung suchen':town?'Ortschaft oder Leitung suchen':'Gemeinde oder Leitung suchen';
  $('back').hidden=!selected;$('type').hidden=false;$('filter').hidden=false;
  updateFilterUI();
  $('municipalityAdmin').hidden=!master()||!!selected;$('lineAdmin').hidden=!master()||!selected;
