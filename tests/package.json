@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "test:rules": "firebase emulators:exec --config ../firebase.json --project demo-lager-access --only firestore \"node rules.cjs\"",
+    "test:rules": "firebase emulators:exec --config ../firebase.json --project demo-lager-access --only firestore \"node rules.cjs\" && firebase emulators:exec --config ../firebase.json --project demo-lager-access --only firestore \"node ausholzen-migration.cjs\"",
     "test:ui": "node ui.cjs",
     "test:admin": "node --test user-admin.cjs",
     "test:vehicles": "node --test ../functions-user-admin/vehicles.test.cjs && node vehicles-ui.cjs",
