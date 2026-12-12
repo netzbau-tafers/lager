@@ -18,6 +18,17 @@ async function open(file,scenario){
  let checked=0;
  let {w,dom,errors}=await open('benutzer.html',{user:{uid:'pmyu29TlC3QM7JIysmy2EmiHSWW2',email:'martin@example.com'}});
  assert.equal(w.document.querySelectorAll('.user-card').length,2);assert.equal(w.document.querySelectorAll('select:disabled').length,Object.keys(w.LagerAccess.areas).length+1);
+ const cards=w.document.querySelectorAll('details.user-card');
+ assert.equal(cards.length,2);assert([...cards].every(card=>!card.open));
+ const setting=w.document.getElementById('showClearingOriginals');
+ assert.equal(w.document.querySelectorAll('#showClearingOriginals').length,1);
+ assert.equal(setting.value,'edit');
+ const mainCard=setting.closest('.user-card');
+ mainCard.querySelector('summary').click();assert(mainCard.open);
+ setting.value='none';mainCard.querySelector('button').click();
+ await new Promise(r=>setTimeout(r,10));
+ assert(w.saved.some(x=>x.masterDisplay?.ausholzenOriginale===false));
+ assert.equal(w.document.getElementById('showClearingOriginals').value,'none');
  const worker=[...w.document.querySelectorAll('.user-card')].find(card=>card.textContent.includes('Max Muster'));worker.querySelector('input').value='Neuer Name';[...worker.querySelectorAll('.permission-grid select')].find(s=>s.closest('label').textContent.startsWith('Kabellager')).value='view';worker.querySelector('button').click();await new Promise(r=>setTimeout(r,10));assert(w.saved.some(x=>x.username==='Neuer Name'));assert(w.saved.some(x=>x.permissions?.kabellager==='view'));assert(w.document.querySelector('.user-card .delete-account').disabled);w.prompt=()=>null;worker.querySelector('.delete-account').click();await new Promise(r=>setTimeout(r,5));assert(!w.saved.some(x=>x.deletedUid));w.prompt=()=> 'LÖSCHEN';worker.querySelector('.delete-account').click();await new Promise(r=>setTimeout(r,10));assert(w.saved.some(x=>x.deletedUid==='worker'));assert.equal(w.document.querySelectorAll('.user-card').length,1);assert(!w.document.querySelector('.permission-grid').textContent.includes('Gespart'));assert.deepEqual(errors,[]);dom.window.close();checked++;
  ({w,dom,errors}=await open('benutzer.html',{user:{uid:'pmyu29TlC3QM7JIysmy2EmiHSWW2',email:'martin@example.com'},extraAccounts:[{uid:'new-account',email:'new@example.com'}]}));assert.equal(w.document.querySelectorAll('.user-card').length,3);assert(w.document.getElementById('userStatus').textContent.includes('registrierte Konten'));assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('benutzer.html',{user:{uid:'pmyu29TlC3QM7JIysmy2EmiHSWW2',email:'martin@example.com'},listFail:true,deleteFail:true}));assert(w.document.getElementById('userStatus').textContent.includes('unvollständige Liste'));w.prompt=()=> 'LÖSCHEN';const target=[...w.document.querySelectorAll('.user-card')].find(card=>card.textContent.includes('Max Muster'));target.querySelector('.delete-account').click();await new Promise(r=>setTimeout(r,10));assert.equal(w.document.querySelectorAll('.user-card').length,2);assert(target.querySelector('.user-feedback').textContent.includes('fehlgeschlagen'));assert.deepEqual(errors,[]);w.close();checked++;
@@ -27,6 +38,23 @@ async function open(file,scenario){
  ({w,dom,errors}=await open('index.html',{user,permissions,records:{bobinen:{test:{nummer:'123',typ:'Kabel',laenge:10,status:'Lager'}}}}));assert(w.document.getElementById('accessReadOnly'));assert([...w.document.querySelectorAll('[data-access-write]')].every(node=>node.hidden));assert.equal(w.localStorage.getItem('lagerUsername'),'Max Muster');assert(w.document.querySelector('.js-edit-bobine')?.hidden);const before=w.saved.length;w.eval('openAdd()');assert.equal(w.saved.length,before);assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('baustellen.html',{user,permissions}));assert(!w.calls.some(x=>x[1]==='baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('meine-uebersicht.html',{user,permissions}));assert(!w.calls.some(x=>x[1]==='baustellen'));assert(w.document.getElementById('mySitesSection').hidden);assert(!w.calls.some(x=>x[1]==='ausholzen_leitungen_v2'||x[1]==='ausholzen_gemeinden'));assert(w.document.getElementById('myClearingSection').hidden);assert.deepEqual(errors,[]);w.close();checked++;
+ const mainAccount={uid:'pmyu29TlC3QM7JIysmy2EmiHSWW2',email:'martin@example.com'};
+ const privateRecords={
+  ausholzen_gemeinden:{town:{name:'Tafers'}},
+  ausholzen_leitungen_v2:{own:{gemeindeId:'town',stationKey:'key1',leitungstyp:'LRBT',nummer:'Leitung A',stationsnummer:'Dorf',status:'inArbeit',startedBy:mainAccount.uid}},
+  ausholzen_originale:{own:{originalNummer:'LRBT-9876',originalStation:'STMT-1234'}}
+ };
+ for(const enabled of [false,true]){
+  for(const file of ['ausholzen.html','meine-uebersicht.html']){
+   ({w,dom,errors}=await open(file,{user:mainAccount,masterDisplay:{ausholzenOriginale:enabled},records:privateRecords,query:'?leitung=own'}));
+   const content=w.document.getElementById(file==='ausholzen.html'?'results':'myClearing').textContent;
+   assert(content.includes('Leitung A')&&content.includes('Dorf'));
+   assert.equal(content.includes('LRBT-9876'),enabled);
+   assert.equal(content.includes('STMT-1234'),enabled);
+   assert.equal(w.calls.some(c=>c[1]==='ausholzen_originale'),enabled);
+   assert.deepEqual(errors,[]);w.close();checked++;
+  }
+ }
  const clearingRecords={ausholzen_gemeinden:{town:{name:'Tafers'}},ausholzen_leitungen_v2:{own:{leitungstyp:'LRBT',nummer:'LRBT-100',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',bemerkung:'Testnotiz'},foreign:{leitungstyp:'LRMT',nummer:'LRMT-200',gemeindeId:'town',status:'inArbeit',startedBy:'other'},finished:{leitungstyp:'LRBT',nummer:'LRBT-300',status:'erledigt',startedBy:'worker'},open:{leitungstyp:'LRBT',nummer:'LRBT-400',status:'offen',startedBy:'worker'}}};
  ({w,dom,errors}=await open('meine-uebersicht.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
  assert(!w.document.getElementById('myClearingSection').hidden);assert(!w.document.getElementById('clearingStat').hidden);assert.equal(w.document.getElementById('clearingCount').textContent,'1');const clearing=w.document.getElementById('myClearing').textContent;for(const expected of ['LRBT-100','Tafers','STMT-5','Testnotiz'])assert(clearing.includes(expected));for(const excluded of ['LRMT-200','LRBT-300','LRBT-400'])assert(!clearing.includes(excluded));assert.equal(w.document.querySelector('#myClearing a').getAttribute('href'),'ausholzen.html?leitung=own');assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;

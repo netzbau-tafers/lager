@@ -94,8 +94,10 @@
       const master=row.id===LagerAccess.MASTER,protectedAccount=master||titleFor(row)==='administrator';
       const isMainAdmin=auth.currentUser?.uid===LagerAccess.MASTER;
       const mayManage=LagerAccess.write('benutzer')&&(isMainAdmin||!protectedAccount);
-      const card=text('article','');card.className='user-card';
-      card.append(text('h2',(row.username||row.email||'Benutzer ohne Namen')+' · '+titles[titleFor(row)]));
+      const card=document.createElement('details');card.className='user-card';
+      const summary=document.createElement('summary');
+      summary.append(text('strong',row.username||row.email||'Benutzer ohne Namen'),text('span',titles[titleFor(row)]));
+      card.append(summary);
       const date=row.lastSeenAt?.toDate?.();const meta=text('p',(row.email||'Keine E-Mail hinterlegt')+' · UID: '+row.id+' · Letzte Aktivität: '+(date?date.toLocaleString('de-CH'):'Noch nicht erfasst'));meta.className='user-meta';card.append(meta);
       const preference=row.pushPreference,activeUntil=preference?.activeUntil?.toMillis?.();
       const pushState=!pushStatusAvailable?'unknown':preference?.enabled===true?(Number.isFinite(activeUntil)?(activeUntil>Date.now()?'enabled':'expired'):'unknown'):'disabled';
@@ -114,10 +116,16 @@
       const permissions=effectivePermissions(row);
       const displaySelects={};
       if(master&&isMainAdmin){
-        for(const [key,name] of [['fahrzeuge','Fahrzeuge anzeigen'],['fahrtenbuch','Fahrtenbuch anzeigen']]){
+        for(const [key,name] of [['fahrzeuge','Fahrzeuge anzeigen'],['fahrtenbuch','Fahrtenbuch anzeigen'],['ausholzenOriginale','Originalnamen der Ortschaften und Leitungen anzeigen']]){
           const label=text('label',name),select=document.createElement('select');
           for(const [value,title] of [['edit','Aktiviert'],['none','Deaktiviert']]){const option=text('option',title);option.value=value;select.append(option);}
-          select.value=row.masterDisplay?.[key]===false?'none':'edit';colorPermission(select);displaySelects[key]=select;label.append(select);groupGrids[key].append(label);
+          select.value=row.masterDisplay?.[key]===false?'none':'edit';colorPermission(select);displaySelects[key]=select;label.append(select);
+          if(key==='ausholzenOriginale'){
+            select.id='showClearingOriginals';
+            const hint=text('small','Deaktiviert zeigt dir nur die alternativen Namen. Zum Bearbeiten der Originaldaten wieder aktivieren.');
+            hint.id='originalsHint';select.setAttribute('aria-describedby',hint.id);
+            label.append(hint);groupGrids.ausholzen.append(label);
+          }else groupGrids[key].append(label);
         }
       }
       for(const [key,name]of Object.entries(LagerAccess.areas)){const label=text('label',name),select=document.createElement('select');for(const [value,title]of (key==='materialScannen'?[['none','Deaktiviert'],['edit','Aktiviert']]:['fahrtenbuch','fahrtenbuchExport'].includes(key)?[['none','Gesperrt'],['edit','Ansehen und bearbeiten']]:['materialvorlagen','beendete','fahrzeugeErstellen','fahrzeugeUebernehmen'].includes(key)?[['none','Nicht erlaubt'],['edit',key==='fahrzeugeUebernehmen'?'Belegte Fahrzeuge übernehmen':key==='fahrzeugeErstellen'?'Neue Fahrzeuge hinzufügen':key==='beendete'?'Archivieren, bearbeiten, wiederherstellen und löschen':'Erstellen, bearbeiten und löschen']]:[['none','Gesperrt'],['view','Nur ansehen'],['edit','Ansehen und bearbeiten']])){const option=text('option',title);option.value=value;select.append(option);}select.value=master?'edit':permissions[key]||'none';select.disabled=(key==='ausholzen'&&!isMainAdmin)||(protectedAccount&&!isMainAdmin)||master||row.id===auth.currentUser?.uid||!mayManage;colorPermission(select);selects[key]=select;label.append(select);groupGrids[key].append(label);}

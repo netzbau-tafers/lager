@@ -77,7 +77,7 @@
     document.getElementById('cableCount').parentElement.hidden=!LagerAccess.read('kabellager');
     if(LagerAccess.read('kabellager')){sections.push(0);requests.push(db.collection('bobinen').where('inGebrauchVonUid','==',user.uid).where('status','==','In Gebrauch').get());}
     if(!limited){sections.push(1);requests.push(db.collection('baustellen').where('createdByUid','==',user.uid).where('status','==','aktiv').get());}
-    if(clearingAllowed){sections.push(2);requests.push(Promise.all([db.collection('ausholzen_leitungen_v2').where('startedBy','==',user.uid).get(),db.collection('ausholzen_gemeinden').get(),user.uid===LagerAccess.MASTER?db.collection('ausholzen_originale').get({source:'server'}):Promise.resolve(null)]));}
+    if(clearingAllowed){sections.push(2);requests.push(Promise.all([db.collection('ausholzen_leitungen_v2').where('startedBy','==',user.uid).get(),db.collection('ausholzen_gemeinden').get(),user.uid===LagerAccess.MASTER&&LagerAccess.showClearingOriginals()?db.collection('ausholzen_originale').get({source:'server'}):Promise.resolve(null)]));}
     const results=await Promise.allSettled(requests);
     if(token!==requestId||currentUser?.uid!==user.uid)return;
     results.forEach((result,requestIndex)=>{
