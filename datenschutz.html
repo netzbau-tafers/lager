@@ -29,8 +29,24 @@ section+section{border-top:1px solid #e3e9ef;margin-top:24px}
 .app-footer{text-align:center;color:#5b6570;font-size:13px;margin:24px 0 0}
 @media(max-width:680px){body{padding:18px 12px}.card{padding:20px 16px}.topbar{gap:8px}h2{font-size:18px}}
 </style>
+<link rel="stylesheet" href="gemeinsam/navigation.css?v=20261005-menu-style">
+<style>
+#dropdownMenu, .nt-navigation .topbar{display:none}
+.nt-navigation section[id]{scroll-margin-top:calc(var(--nt-header-height) + 16px)}
+body:not(.signed-in) #dropdownMenu :is([data-page="profil"],[data-page="logout"],[data-page="uebersicht"],[data-page="hilfe"]){display:none}
+</style>
 </head>
 <body>
+<div id="dropdownMenu" class="dropdown-menu">
+  <button data-page="home" onclick="location.href='home.html'">Startseite</button>
+  <button data-page="index">Kabellager</button>
+  <button data-page="baustellen">Baustellenmaterial</button>
+  <button data-page="kabelreport">Kabel Report</button>
+  <button data-page="archiv">Archiv</button>
+  <button data-page="logs">Protokoll</button>
+  <button data-page="profil" onclick="location.href='profil.html'">Profil</button>
+  <button class="logout-safe" data-page="logout" onclick="firebase.auth().signOut().then(()=>location.replace('home.html'))">Abmelden</button>
+</div>
 <div class="page">
   <header class="topbar">
     <span class="brand">Netzbau Tafers · Lagermanager</span>
@@ -123,5 +139,24 @@ section+section{border-top:1px solid #e3e9ef;margin-top:24px}
   </main>
   <footer class="app-footer">© 2026 Martin Gross. Alle Rechte vorbehalten.</footer>
 </div>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="gemeinsam/zugriffsrechte.js?v=20261212-navigation-v3"></script>
+<script>const firebaseConfig = {
+  apiKey: "AIzaSyAfmH7jDf1kZQpk-Psbl2kvAvzZj3jGX-w",
+  authDomain: "netzbau-tafers.firebaseapp.com",
+  projectId: "netzbau-tafers",
+  storageBucket: "netzbau-tafers.appspot.com",
+  messagingSenderId: "389541837675",
+  appId: "1:389541837675:web:db580ce67c57a9a16dea2e",
+  measurementId: "G-B5MJGD3108"
+};
+if(window.firebase && firebase.auth){
+  firebase.initializeApp(firebaseConfig);
+  firebase.auth().onAuthStateChanged(user => document.body.classList.toggle('signed-in', !!user));
+}
+</script>
+<script src="gemeinsam/navigation.js?v=20261212-navigation-v3"></script>
 </body>
 </html>
