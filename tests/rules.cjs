@@ -22,12 +22,17 @@ const levels=value=>Object.fromEntries(areas.map(key=>[key,value]));
   await setRights({...levels('none'),kabelreport:'view'});await assertSucceeds(getDoc(doc(worker,'logs/a')));await assertSucceeds(getDoc(doc(worker,'kabel_report_snapshots/a')));await assertFails(updateDoc(doc(worker,'kabel_report_snapshots/a'),{test:true}));
   await setRights({...levels('edit'),materialvorlagen:'edit'});for(const path of ['bobinen/a','baustellen/a','baustellen_material/a','material_vorlagen/a','kabel_report_snapshots/a','gespart_tarife/a'])await assertSucceeds(updateDoc(doc(worker,path),{test:true}));await assertFails(updateDoc(doc(worker,'logs/a'),{test:true}));await assertSucceeds(deleteDoc(doc(worker,'baustellen/b')));
   // Ausholzen: default deny, explicit grant and ownership.
-  const clearingPath='ausholzen_leitungen/test';
+  const clearingPath='ausholzen_leitungen_v2/ABCDEFGHIJKLMNOPQRST', originalPath='ausholzen_originale/ABCDEFGHIJKLMNOPQRST';
   await assertSucceeds(setDoc(doc(master,'ausholzen_gemeinden/test'),{name:'Testgemeinde',createdAt:serverTimestamp()}));
-  await assertSucceeds(setDoc(doc(master,clearingPath),{gemeindeId:'test',nummer:'LRBT-123',abschnitt:'',lat:null,lng:null,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,updatedAt:serverTimestamp(),createdAt:serverTimestamp()}));
+  const pair=writeBatch(master);
+  pair.set(doc(master,clearingPath),{gemeindeId:'test',nummer:'NS Dorf',stationsnummer:'Dorf',stationKey:'abcdefghijklmnopqrst',leitungstyp:'LRBT',abschnitt:'',lat:46.8,lng:7.2,bemerkung:'',status:'offen',startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null,updatedAt:serverTimestamp(),createdAt:serverTimestamp()});
+  pair.set(doc(master,originalPath),{originalNummer:'LRBT-123',originalStation:'STMT-5'});
+  await assertSucceeds(pair.commit());
   for(const db of [anon,other,worker]){await assertFails(getDoc(doc(db,clearingPath)));await assertFails(getDocs(collection(db,'ausholzen_gemeinden')));}
   await setRights({...levels('none'),ausholzen:'view'});
   await assertSucceeds(getDoc(doc(worker,clearingPath)));
+  await assertSucceeds(getDoc(doc(master,originalPath)));
+  await assertFails(getDoc(doc(worker,originalPath)));
   await assertFails(updateDoc(doc(worker,clearingPath),{bemerkung:'Verboten',updatedAt:serverTimestamp()}));
   await setRights({...levels('none'),ausholzen:'edit'});
   await assertSucceeds(updateDoc(doc(worker,clearingPath),{bemerkung:'Test',updatedAt:serverTimestamp()}));
@@ -36,7 +41,8 @@ const levels=value=>Object.fromEntries(areas.map(key=>[key,value]));
   await assertSucceeds(updateDoc(doc(worker,clearingPath),{status:'inArbeit',startedBy:'worker',startedName:'Max',startedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
   await assertSucceeds(updateDoc(doc(worker,clearingPath),{status:'erledigt',finishedBy:'worker',finishedName:'Max',finishedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
   await assertFails(deleteDoc(doc(worker,clearingPath)));
-  await assertSucceeds(deleteDoc(doc(master,clearingPath)));
+  const preserved=(await getDoc(doc(master,clearingPath))).data();if(preserved.lat!==46.8||preserved.lng!==7.2)throw Error('GPS changed');
+  const removal=writeBatch(master);removal.delete(doc(master,clearingPath));removal.delete(doc(master,originalPath));await assertSucceeds(removal.commit());
   await setRights({...levels('edit'),materialvorlagen:'edit'});
   // Stangenlager: explicit opt-in, no read/write escalation, no reservation overwrite.
   const itemPath='stangenlager/test';
