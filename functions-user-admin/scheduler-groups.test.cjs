@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 
 test('scheduler administration displays all configured groups as valid rows',()=>{
-  const source=fs.readFileSync(path.join(__dirname,'../scheduler-admin.js'),'utf8');
+  const source=fs.readFileSync(path.join(__dirname,'../bereiche/benutzerverwaltung/scheduler-admin.js'),'utf8');
   const match=source.match(/const groups=\s*(\[[\s\S]*?\]);\s*function message/);
   assert.ok(match,'scheduler groups array must exist');
   const groups=vm.runInNewContext(match[1]);
