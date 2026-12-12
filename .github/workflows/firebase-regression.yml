@@ -73,7 +73,12 @@ jobs:
 
       - name: Push notification link tests
         if: success() || failure()
-        run: node --test push-link.test.cjs
+        run: node --test tests/push-link.test.cjs tests/weihnachts-vorschau.test.cjs
+
+      - name: Validate website paths and static assets
+        if: success() || failure()
+        working-directory: tests
+        run: node --test website-paths.test.cjs
 
       - name: General UI smoke tests
         if: success() || failure()

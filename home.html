@@ -481,9 +481,9 @@ button:hover{
 
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
-<script src="zugriffsrechte.js?v=20261212-navigation-v3"></script>
-<script src="weihnachts-vorschau.js?v=20261122"></script>
-<link rel="stylesheet" href="navigation.css?v=20261005-menu-style">
+<script src="gemeinsam/zugriffsrechte.js?v=20261212-navigation-v3"></script>
+<script src="gemeinsam/weihnachts-vorschau.js?v=20261122"></script>
+<link rel="stylesheet" href="gemeinsam/navigation.css?v=20261005-menu-style">
 </head>
 <body>
   <div id="loginScreen" class="login-screen">
@@ -560,7 +560,7 @@ button:hover{
     </div>
 
     <div class="hero-image-wrap">
-      <img id="homeHeroImage" src="ChatGPT Image 10. März 2026, 21_46_18.png" alt="Netzbau Elite Tafers" class="hero-image">
+      <img id="homeHeroImage" src="assets/bilder/ChatGPT Image 10. März 2026, 21_46_18.png" alt="Netzbau Elite Tafers" class="hero-image">
       <a href="strommast-game.html" class="hero-game-link" aria-label="Mast Runner öffnen"></a>
     </div>
 
@@ -638,7 +638,7 @@ const ADMIN_UIDS = ["smnnQd4RhEQZR3uuNN0otNALUqi1", "pmyu29TlC3QM7JIysmy2EmiHSWW
 const LIMITED_ACCESS_UIDS = ["POSB6W7xeDZ8Dlba03ZP3J02dMC3", "AX08qKp7lte6vslQMFn76FVqxw53", "KYqiqNKTmkQQYVWAa6bp6vSvTlV2"];
 const isAdminUid = (uid) => ADMIN_UIDS.includes(uid);
 const hasLimitedAccess = (uid) => LIMITED_ACCESS_UIDS.includes(uid);
-const HOME_INFOS_URL = "home-infos.json";
+const HOME_INFOS_URL = "bereiche/startseite/home-infos.json";
 
 /* Ein einzelner Listener auf das Jahresdokument meldet Datenänderungen.
    Keine periodischen Abfragen und keine Listener auf Baustellen oder Logs. */
@@ -857,8 +857,8 @@ function homeStartDashboardListener(){
 
 // Regulär vom 1.–31. Dezember; Hauptadministrator kann im eigenen Tab vorab testen.
 // Keine Cloud Function, kein Firestore-Zugriff und keine serverseitige Umschaltung.
-const HOME_LOGO_DEFAULT = "ChatGPT Image 10. März 2026, 21_46_18.png";
-const HOME_LOGO_CHRISTMAS = "netzbau-elite-tafers-weihnachten.png";
+const HOME_LOGO_DEFAULT = "assets/bilder/ChatGPT Image 10. März 2026, 21_46_18.png";
+const HOME_LOGO_CHRISTMAS = "assets/bilder/netzbau-elite-tafers-weihnachten.png";
 
 function setSeasonalHomeLogo(){
   const image = document.getElementById("homeHeroImage");
@@ -1197,8 +1197,8 @@ LagerAccess.onAuthStateChanged((user) => {
 </script>
 
   <footer class="app-footer">© 2026 Martin Gross. Alle Rechte vorbehalten. · <a href="datenschutz.html" style="color:inherit;text-decoration:underline;">Datenschutz</a></footer>
-<script src="bobinen-erinnerung.js"></script>
-<script src="navigation.js?v=20261212-navigation-v3"></script>
+<script src="gemeinsam/bobinen-erinnerung.js"></script>
+<script src="gemeinsam/navigation.js?v=20261212-navigation-v3"></script>
 </body>
 </html>
 

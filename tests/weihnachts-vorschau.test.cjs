@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'weihnachts-vorschau.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'gemeinsam', 'weihnachts-vorschau.js'), 'utf8');
 const MASTER = 'master-test';
 const master = {uid:MASTER};
 const colleague = {uid:'colleague'};
