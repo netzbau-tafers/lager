@@ -157,13 +157,16 @@ service cloud.firestore {
         request.resource.data.name is string && request.resource.data.name.size() > 0 &&
         request.resource.data.name.size() <= 120 && request.resource.data.createdAt == request.time;
     }
+    function neutralId(id) { return id.matches('^[A-Za-z0-9]{20}$'); }
     function validClearing(d) {
-      return d.keys().hasOnly(['groupId','groupName','verschobenVon','gemeindeId','nummer','abschnitt','stationsnummer','lat','lng','bemerkung','status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt','createdAt']) &&
+      return d.keys().hasOnly(['groupId','groupName','gemeindeId','nummer','abschnitt','stationsnummer','stationKey','leitungstyp','lat','lng','bemerkung','status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt','createdAt']) &&
         d.get('groupId','') is string && d.get('groupId','').size() <= 80 && d.get('groupName','') is string && d.get('groupName','').size() <= 120 &&
         d.gemeindeId is string && d.gemeindeId.size() > 0 && d.gemeindeId.size() <= 1500 &&
-        d.nummer is string && d.nummer.matches('LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}') &&
+        d.nummer is string && d.nummer.size() <= 120 &&
+        d.stationsnummer is string && d.stationsnummer.size() <= 120 &&
+        d.stationKey is string && neutralId(d.stationKey) &&
+        d.leitungstyp in ['LRBT','LRMT'] &&
         d.abschnitt is string && d.abschnitt.size() <= 120 &&
-        d.get('stationsnummer','') is string && d.get('stationsnummer','').size() <= 40 &&
         ((d.lat == null && d.lng == null) || (d.lat is number && d.lng is number && d.lat >= -90 && d.lat <= 90 && d.lng >= -180 && d.lng <= 180)) &&
         d.bemerkung is string && d.bemerkung.size() <= 2000 &&
         d.status in ['offen','inArbeit','erledigt'] &&
@@ -171,27 +174,49 @@ service cloud.firestore {
         d.finishedName is string && d.finishedName.size() <= 120 &&
         d.updatedAt == request.time;
     }
-    function clearingMoved(d, id) {
-      let sourceId = d.verschobenVon;
-      let source = /databases/$(database)/documents/ausholzen_leitungen/$(sourceId);
-      return sourceId is string && sourceId.matches('[^/]+') && sourceId != id && exists(source) && !existsAfter(source) &&
-        d.diff(get(source).data).affectedKeys().hasOnly(
-          ['groupId','groupName','verschobenVon','gemeindeId','nummer','abschnitt','stationsnummer','lat','lng','bemerkung','updatedAt']);
-    }
     function clearingOpen(d) {
       return d.status == 'offen' && d.startedBy == null && d.startedName == '' && d.startedAt == null &&
         d.finishedBy == null && d.finishedName == '' && d.finishedAt == null;
     }
+    // Legacy records contain confidential IDs; frozen for verified migration/backup.
     match /ausholzen_leitungen/{id} {
+      allow read: if master();
+      allow write: if false;
+    }
+    function privatePath(id) { return /databases/$(database)/documents/ausholzen_originale/$(id); }
+    function publicPath(id) { return /databases/$(database)/documents/ausholzen_leitungen_v2/$(id); }
+    function validOriginal(d) {
+      return d.keys().hasOnly(['originalNummer','originalStation','legacyId']) &&
+        d.originalNummer is string && d.originalNummer.matches('LR(BT|MT)-[0-9][A-Z0-9 /-]{0,35}') &&
+        d.originalStation is string && d.originalStation.size() <= 40 &&
+        d.get('legacyId','') is string && d.get('legacyId','').size() <= 1500;
+    }
+    match /ausholzen_originale/{id} {
+      allow read: if master();
+      allow create: if master() && neutralId(id) && validOriginal(request.resource.data) && existsAfter(publicPath(id)) && !('legacyId' in request.resource.data);
+      allow update: if master() && validOriginal(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['originalNummer','originalStation']) && existsAfter(publicPath(id));
+      allow delete: if master() && !existsAfter(publicPath(id));
+    }
+    function aliasesValid(d,id) {
+      let p = getAfter(privatePath(id)).data;
+      return d.nummer.size() > 0 && d.stationsnummer.size() > 0 &&
+        d.nummer != p.originalNummer && d.stationsnummer != p.originalStation &&
+        p.originalNummer.matches(d.leitungstyp + '-.*');
+    }
+    match /ausholzen_leitungen_v2/{id} {
       allow read: if canRead('ausholzen');
-      allow create: if master() && validClearing(request.resource.data) &&
+      allow create: if master() && neutralId(id) && validClearing(request.resource.data) &&
         exists(/databases/$(database)/documents/ausholzen_gemeinden/$(request.resource.data.gemeindeId)) &&
-        ((!('verschobenVon' in request.resource.data) && clearingOpen(request.resource.data) && request.resource.data.createdAt == request.time) ||
-         ('verschobenVon' in request.resource.data && clearingMoved(request.resource.data, id)));
+        existsAfter(privatePath(id)) && aliasesValid(request.resource.data,id) &&
+        clearingOpen(request.resource.data) && request.resource.data.createdAt == request.time;
       allow update: if canWrite('ausholzen') && validClearing(request.resource.data) &&
         (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bemerkung','updatedAt'])) ||
-          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId','groupName','lat','lng','bemerkung','stationsnummer','abschnitt','updatedAt'])) ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bemerkung','updatedAt']) ||
+          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId','groupName','lat','lng','bemerkung','abschnitt','updatedAt'])) ||
+          // Station-wide alias updates are master-only and must remain within one batch.
+          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stationsnummer','updatedAt']) && request.resource.data.stationsnummer.size() > 0) ||
+          (master() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId','groupName','gemeindeId','nummer','stationsnummer','stationKey','leitungstyp','abschnitt','bemerkung','updatedAt']) &&
+            exists(/databases/$(database)/documents/ausholzen_gemeinden/$(request.resource.data.gemeindeId)) && existsAfter(privatePath(id)) && aliasesValid(request.resource.data,id)) ||
           (resource.data.status == 'offen' && request.resource.data.status == 'inArbeit' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','updatedAt']) &&
             request.resource.data.startedBy == request.auth.uid && request.resource.data.startedAt == request.time) ||
@@ -202,7 +227,7 @@ service cloud.firestore {
           (master() && clearingOpen(request.resource.data) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','startedBy','startedName','startedAt','finishedBy','finishedName','finishedAt','updatedAt']))
         );
-      allow delete: if master();
+      allow delete: if master() && !existsAfter(privatePath(id));
     }
     // Baustellen and archive share documents. Page rights grant access to this shared data.
     match /baustellen/{document} {

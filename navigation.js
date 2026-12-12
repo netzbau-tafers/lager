@@ -90,7 +90,7 @@
         const docs=snap=>snap.docs.map(doc=>({...doc.data(),id:doc.id}));
         if(access.read('kabellager'))requests.push(db.collection('bobinen').where('inGebrauchVonUid','==',uid).where('status','==','In Gebrauch').get().then(s=>docs(s).filter(b=>b.inGebrauchVonUid===uid&&b.status==='In Gebrauch').length));
         if(access.read('baustellen'))requests.push(db.collection('baustellen').where('createdByUid','==',uid).where('status','==','aktiv').get().then(s=>docs(s).filter(b=>b.createdByUid===uid&&b.status==='aktiv').length));
-        if(access.read('ausholzen'))requests.push(db.collection('ausholzen_leitungen').where('startedBy','==',uid).get().then(s=>docs(s).filter(b=>b.startedBy===uid&&b.status==='inArbeit').length));
+        if(access.read('ausholzen'))requests.push(db.collection('ausholzen_leitungen_v2').where('startedBy','==',uid).get().then(s=>docs(s).filter(b=>b.startedBy===uid&&b.status==='inArbeit').length));
         if(access.read('fahrzeuge'))requests.push(Promise.all([db.collection('fahrzeuge').get(),db.collection('fahrzeug_favoriten').doc(uid).collection('fahrzeuge').get()]).then(([vehicles,favorites])=>{const ids=new Set(favorites.docs.map(doc=>doc.id));return docs(vehicles).filter(v=>ids.has(v.id)||v.active?.uid===uid).length;}));
         const values=await Promise.all(requests);
         if(token===countToken&&countUser?.uid===uid&&firebase.auth().currentUser?.uid===uid)showCount(values.reduce((a,b)=>a+b,0));

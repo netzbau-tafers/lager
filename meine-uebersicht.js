@@ -37,8 +37,9 @@
     if(!entries.length){list.append(text('p','Du hast aktuell keine selbst erstellten aktiven Baustellen.'));return;}
     for(const b of entries){const row=text('article','','overview-row');const info=document.createElement('div');info.append(text('h3',b.name||'Baustelle ohne Namen'),text('p','Baustelle Nr. '+(b.nummer??'–')),text('p','Verantwortlich: '+(b.verantwortlicher||'Nicht hinterlegt')),text('span','Aktiv','overview-active'));row.append(info,link('baustellen.html','baustelle',b.id,'Zur Materialliste →'));list.append(row);}
   }
-  function showClearing([snapshot,towns],uid){
+  function showClearing([snapshot,towns,privateSnapshot],uid){
     const list=document.getElementById('myClearing');list.replaceChildren();
+    const originals=new Map((privateSnapshot?.docs||[]).map(d=>[d.id,d.data()]));
     const names=new Map(towns.docs.map(doc=>[doc.id,doc.data().name]));
     const entries=snapshot.docs.map(doc=>({...doc.data(),id:doc.id})).filter(line=>line.startedBy===uid&&line.status==='inArbeit');
     entries.sort((a,b)=>time(a.startedAt)-time(b.startedAt));
@@ -46,9 +47,11 @@
     if(!entries.length){list.append(text('p','Du hast aktuell keine Leitungen in Arbeit.'));return;}
     for(const line of entries){
       const row=text('article','','overview-row'),info=document.createElement('div');
-      info.append(text('h3',line.nummer||'Leitung ohne Nummer'));
+      const p=originals.get(line.id);if(p)info.append(text('h3',p.originalNummer));
+      info.append(text(p?'p':'h3',line.nummer||'Bezeichnung noch nicht hinterlegt'));
       info.append(text('p',names.get(line.gemeindeId)||'Gemeinde nicht hinterlegt'));
-      if(line.stationsnummer)info.append(text('p',line.stationsnummer));
+      if(p?.originalStation)info.append(text('p',p.originalStation));
+      info.append(text('p',line.stationsnummer||'Bezeichnung noch nicht hinterlegt'));
       if(line.abschnitt)info.append(text('p','Abschnitt: '+line.abschnitt));
       if(line.bemerkung)info.append(text('p','Bemerkung: '+line.bemerkung));
       info.append(text('p','In Arbeit seit '+date(line.startedAt)),text('span','In Arbeit','overview-badge'));
@@ -74,7 +77,7 @@
     document.getElementById('cableCount').parentElement.hidden=!LagerAccess.read('kabellager');
     if(LagerAccess.read('kabellager')){sections.push(0);requests.push(db.collection('bobinen').where('inGebrauchVonUid','==',user.uid).where('status','==','In Gebrauch').get());}
     if(!limited){sections.push(1);requests.push(db.collection('baustellen').where('createdByUid','==',user.uid).where('status','==','aktiv').get());}
-    if(clearingAllowed){sections.push(2);requests.push(Promise.all([db.collection('ausholzen_leitungen').where('startedBy','==',user.uid).get(),db.collection('ausholzen_gemeinden').get()]));}
+    if(clearingAllowed){sections.push(2);requests.push(Promise.all([db.collection('ausholzen_leitungen_v2').where('startedBy','==',user.uid).get(),db.collection('ausholzen_gemeinden').get(),user.uid===LagerAccess.MASTER?db.collection('ausholzen_originale').get({source:'server'}):Promise.resolve(null)]));}
     const results=await Promise.allSettled(requests);
     if(token!==requestId||currentUser?.uid!==user.uid)return;
     results.forEach((result,requestIndex)=>{
