@@ -26,8 +26,8 @@ async function open(file,scenario){
  ({w,dom,errors}=await open('benutzer.html',{user}));assert(!w.calls.some(x=>x[0]==='get'&&x[1]==='users'));assert(w.document.getElementById('userAdmin').hidden);assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('index.html',{user,permissions,records:{bobinen:{test:{nummer:'123',typ:'Kabel',laenge:10,status:'Lager'}}}}));assert(w.document.getElementById('accessReadOnly'));assert([...w.document.querySelectorAll('[data-access-write]')].every(node=>node.hidden));assert.equal(w.localStorage.getItem('lagerUsername'),'Max Muster');assert(w.document.querySelector('.js-edit-bobine')?.hidden);const before=w.saved.length;w.eval('openAdd()');assert.equal(w.saved.length,before);assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('baustellen.html',{user,permissions}));assert(!w.calls.some(x=>x[1]==='baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
- ({w,dom,errors}=await open('meine-uebersicht.html',{user,permissions}));assert(!w.calls.some(x=>x[1]==='baustellen'));assert(w.document.getElementById('mySitesSection').hidden);assert(!w.calls.some(x=>x[1]==='ausholzen_leitungen'||x[1]==='ausholzen_gemeinden'));assert(w.document.getElementById('myClearingSection').hidden);assert.deepEqual(errors,[]);w.close();checked++;
- const clearingRecords={ausholzen_gemeinden:{town:{name:'Tafers'}},ausholzen_leitungen:{own:{nummer:'LRBT-100',gemeindeId:'town',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',bemerkung:'Testnotiz'},foreign:{nummer:'LRMT-200',gemeindeId:'town',status:'inArbeit',startedBy:'other'},finished:{nummer:'LRBT-300',status:'erledigt',startedBy:'worker'},open:{nummer:'LRBT-400',status:'offen',startedBy:'worker'}}};
+ ({w,dom,errors}=await open('meine-uebersicht.html',{user,permissions}));assert(!w.calls.some(x=>x[1]==='baustellen'));assert(w.document.getElementById('mySitesSection').hidden);assert(!w.calls.some(x=>x[1]==='ausholzen_leitungen_v2'||x[1]==='ausholzen_gemeinden'));assert(w.document.getElementById('myClearingSection').hidden);assert.deepEqual(errors,[]);w.close();checked++;
+ const clearingRecords={ausholzen_gemeinden:{town:{name:'Tafers'}},ausholzen_leitungen_v2:{own:{leitungstyp:'LRBT',nummer:'LRBT-100',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',bemerkung:'Testnotiz'},foreign:{leitungstyp:'LRMT',nummer:'LRMT-200',gemeindeId:'town',status:'inArbeit',startedBy:'other'},finished:{leitungstyp:'LRBT',nummer:'LRBT-300',status:'erledigt',startedBy:'worker'},open:{leitungstyp:'LRBT',nummer:'LRBT-400',status:'offen',startedBy:'worker'}}};
  ({w,dom,errors}=await open('meine-uebersicht.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
  assert(!w.document.getElementById('myClearingSection').hidden);assert(!w.document.getElementById('clearingStat').hidden);assert.equal(w.document.getElementById('clearingCount').textContent,'1');const clearing=w.document.getElementById('myClearing').textContent;for(const expected of ['LRBT-100','Tafers','STMT-5','Testnotiz'])assert(clearing.includes(expected));for(const excluded of ['LRMT-200','LRBT-300','LRBT-400'])assert(!clearing.includes(excluded));assert.equal(w.document.querySelector('#myClearing a').getAttribute('href'),'ausholzen.html?leitung=own');assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('home.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;
@@ -54,11 +54,11 @@ async function open(file,scenario){
  await traverse(()=>w.history.forward());assert.equal(byId('viewTitle').textContent,'STMT-5');
  await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');
  await traverse(()=>byId('back').click());assert.equal(byId('viewTitle').textContent,'Ausholzen');assert.equal(byId('search').value,'Tafers');assert.deepEqual(errors,[]);w.close();checked++;
- const searchRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen:{
-  a:{nummer:'LRBT-1234',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:'',bemerkung:'Baum am Weg'},
-  b:{nummer:'LRBT-12345',gemeindeId:'town',stationsnummer:'STMT-6',status:'offen',abschnitt:''},
-  c:{nummer:'LRMT-987',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:''},
-  d:{nummer:'LRBT-888',gemeindeId:'other',stationsnummer:'STMT-7',status:'offen',abschnitt:''}}};
+ const searchRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen_v2:{
+  a:{leitungstyp:'LRBT',nummer:'LRBT-1234',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'offen',abschnitt:'',bemerkung:'Baum am Weg'},
+  b:{leitungstyp:'LRBT',nummer:'LRBT-12345',gemeindeId:'town',stationKey:'STMT-6',stationsnummer:'STMT-6',status:'offen',abschnitt:''},
+  c:{leitungstyp:'LRMT',nummer:'LRMT-987',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'offen',abschnitt:''},
+  d:{leitungstyp:'LRBT',nummer:'LRBT-888',gemeindeId:'other',stationKey:'STMT-7',stationsnummer:'STMT-7',status:'offen',abschnitt:''}}};
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:searchRecords}));
  const search=value=>{byId('search').value=value;byId('search').dispatchEvent(new w.Event('input'));};
  const choices=()=>[...byId('results').querySelectorAll('.cl-municipality')];
@@ -69,11 +69,11 @@ async function open(file,scenario){
  await traverse(()=>byId('back').click());assert.equal(byId('search').value,'baum');assert.equal(choices().length,1);byId('searchDirect').click();assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('results').querySelector('mark').textContent.toLowerCase(),'baum');
  byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(byId('results').querySelector('[data-line-id="c"]'));await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');await traverse(()=>w.history.back());assert.equal(byId('search').value,'');assert.equal(choices().length,2);
  search('STMT-6');assert.equal(choices().length,1);byId('search').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',cancelable:true}));assert.equal(byId('viewTitle').textContent,'STMT-6');assert(byId('results').querySelector('[data-line-id="b"]'));assert.deepEqual(errors,[]);assertReadOnlyClearing(w,user);w.close();checked++;
- const mobileRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen:{
-  mine:{nummer:'LRBT-999',gemeindeId:'town',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',abschnitt:'',bemerkung:'Eigene Arbeit'},
-  open:{nummer:'LRBT-100',gemeindeId:'town',stationsnummer:'STMT-5',status:'offen',abschnitt:''},
-  done:{nummer:'LRBT-200',gemeindeId:'town',stationsnummer:'STMT-5',status:'erledigt',abschnitt:'',bemerkung:'Erledigte Arbeit'},
-  other:{nummer:'LRMT-400',gemeindeId:'other',stationsnummer:'STMT-8',status:'offen',abschnitt:''}}};
+ const mobileRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen_v2:{
+  mine:{leitungstyp:'LRBT',nummer:'LRBT-999',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',abschnitt:'',bemerkung:'Eigene Arbeit'},
+  open:{leitungstyp:'LRBT',nummer:'LRBT-100',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'offen',abschnitt:''},
+  done:{leitungstyp:'LRBT',nummer:'LRBT-200',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'erledigt',abschnitt:'',bemerkung:'Erledigte Arbeit'},
+  other:{leitungstyp:'LRMT',nummer:'LRMT-400',gemeindeId:'other',stationKey:'STMT-8',stationsnummer:'STMT-8',status:'offen',abschnitt:''}}};
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:mobileRecords}));
  const statusButton=status=>w.document.querySelector('[data-status-filter="'+status+'"]');
  statusButton('inArbeit').click();assert.equal(statusButton('inArbeit').getAttribute('aria-pressed'),'true');assert.equal(choices().length,1);
