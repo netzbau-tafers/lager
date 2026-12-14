@@ -374,7 +374,7 @@ function render(){
  const [a,b,c]=counts(visibleLines);$('openCount').textContent=a;$('workCount').textContent=b;$('doneCount').textContent=c;
  showPath(town,stationOpen,visibleLines);
  $('back').textContent=stationOpen?'← Ortschaften':'← Gemeinden';
- $('search').placeholder=stationOpen?'Leitung oder Bemerkung suchen':town?'Ortschaft oder Leitung suchen':'Gemeinde oder Leitung suchen';
+
  $('back').hidden=!selected;$('type').hidden=false;$('filter').hidden=false;
  updateFilterUI();
  $('municipalityAdmin').hidden=!adminView()||!!selected;$('lineAdmin').hidden=!adminView()||!selected;
