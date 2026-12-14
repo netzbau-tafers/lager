@@ -296,7 +296,13 @@ $('results').addEventListener('animationend',event=>{if(event.target===$('result
 function searchQuery(){return $('search').value.trim().toLocaleLowerCase('de-CH');}
 function includesQuery(value,query){return String(value??'').toLocaleLowerCase('de-CH').includes(query);}
 function matchesLine(line,query,townName=''){
- return !query||[townName,line.nummer,line.stationsnummer,line.originalNummer,line.originalStation,line.abschnitt,line.bemerkung,line.groupName].some(value=>includesQuery(value,query));
+ if(!query)return true;
+ if([townName,line.nummer,line.stationsnummer,line.abschnitt,line.bemerkung,line.groupName].some(value=>includesQuery(value,query)))return true;
+ // Originalnummern ausschliesslich im aktivierten Hauptadministrator-Modus durchsuchen.
+ if(!adminView())return false;
+ const normalize=value=>String(value??'').trim().toLocaleLowerCase('de-CH').replace(/^(lrbt|lrmt|stmt)[\s-]*(?=\d)/,'$1-');
+ const originalQuery=normalize(query);
+ return [line.originalNummer,line.originalStation].some(value=>includesQuery(value,query)||normalize(value).includes(originalQuery));
 }
 function matchesFilters(line){
  return (!$('type').value||line.leitungstyp===$('type').value)&&(!$('filter').value||line.status===$('filter').value);
@@ -374,7 +380,9 @@ function render(){
  const [a,b,c]=counts(visibleLines);$('openCount').textContent=a;$('workCount').textContent=b;$('doneCount').textContent=c;
  showPath(town,stationOpen,visibleLines);
  $('back').textContent=stationOpen?'← Ortschaften':'← Gemeinden';
- $('search').placeholder=stationOpen?'Leitung oder Bemerkung suchen':town?'Ortschaft oder Leitung suchen':'Gemeinde oder Leitung suchen';
+ $('search').placeholder=adminView()
+  ?(stationOpen?'LRBT, LRMT, STMT oder Bemerkung suchen':town?'Ortschaft, STMT, LRBT oder LRMT suchen':'Gemeinde, STMT, LRBT oder LRMT suchen')
+  :(stationOpen?'Leitung oder Bemerkung suchen':town?'Ortschaft oder Leitung suchen':'Gemeinde oder Leitung suchen');
  $('back').hidden=!selected;$('type').hidden=false;$('filter').hidden=false;
  updateFilterUI();
  $('municipalityAdmin').hidden=!adminView()||!!selected;$('lineAdmin').hidden=!adminView()||!selected;
