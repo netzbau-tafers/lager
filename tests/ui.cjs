@@ -55,6 +55,29 @@ async function open(file,scenario){
    assert.deepEqual(errors,[]);w.close();checked++;
   }
  }
+ // Original search: same permission as display, including prefix spelling variants.
+ const originalSearchRecords={...privateRecords,ausholzen_leitungen_v2:{...privateRecords.ausholzen_leitungen_v2,
+  second:{gemeindeId:'town',stationKey:'key2',leitungstyp:'LRMT',nummer:'Leitung B',stationsnummer:'Berg',status:'offen'}},
+  ausholzen_originale:{...privateRecords.ausholzen_originale,second:{originalNummer:'LRMT-5678',originalStation:'STMT-4321'}}};
+ for(const scenario of [
+  {user:mainAccount,masterDisplay:{ausholzenOriginale:true},originalsEnabled:true},
+  {user:mainAccount,masterDisplay:{ausholzenOriginale:false},originalsEnabled:false},
+  {user,permissions:{...permissions,ausholzen:'view'},originalsEnabled:false}
+ ]){
+  ({w,dom,errors}=await open('ausholzen.html',{...scenario,records:originalSearchRecords}));
+  const field=w.document.getElementById('search'),status=w.document.getElementById('searchStatus'),results=w.document.getElementById('results'),direct=w.document.getElementById('searchDirect');
+  const find=(value,count)=>{field.value=value;field.dispatchEvent(new w.Event('input'));assert.equal(status.textContent,count+' '+(count===1?'Leitung gefunden':'Leitungen gefunden'),value);assert.equal(direct.hidden,count!==1);};
+  const count=scenario.originalsEnabled?1:0;
+  for(const value of ['LRBT-9876','lrbt9876','LRBT 9876','9876','STMT-1234','stmt1234','STMT 1234','1234','LRMT-5678','lrmt5678','5678','STMT-4321'])find(value,count);
+  find('Leitung A',1);find('Dorf',1);find('Tafers',2);
+  find(scenario.originalsEnabled?'STMT-1234':'Dorf',1);
+  results.querySelector('.cl-municipality').click();
+  assert.equal(status.textContent,'1 Leitung gefunden');
+  results.querySelector('.cl-municipality').click();
+  assert(results.querySelector('[data-line-id="own"]'));
+  assert.equal(w.calls.some(c=>c[1]==='ausholzen_originale'),scenario.originalsEnabled);
+  assert.deepEqual(errors,[]);w.close();checked++;
+ }
  const clearingRecords={ausholzen_gemeinden:{town:{name:'Tafers'}},ausholzen_leitungen_v2:{own:{leitungstyp:'LRBT',nummer:'LRBT-100',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',bemerkung:'Testnotiz'},foreign:{leitungstyp:'LRMT',nummer:'LRMT-200',gemeindeId:'town',status:'inArbeit',startedBy:'other'},finished:{leitungstyp:'LRBT',nummer:'LRBT-300',status:'erledigt',startedBy:'worker'},open:{leitungstyp:'LRBT',nummer:'LRBT-400',status:'offen',startedBy:'worker'}}};
  ({w,dom,errors}=await open('meine-uebersicht.html',{user,permissions:{...permissions,ausholzen:'view'},records:clearingRecords}));
  assert(!w.document.getElementById('myClearingSection').hidden);assert(!w.document.getElementById('clearingStat').hidden);assert.equal(w.document.getElementById('clearingCount').textContent,'1');const clearing=w.document.getElementById('myClearing').textContent;for(const expected of ['LRBT-100','Tafers','STMT-5','Testnotiz'])assert(clearing.includes(expected));for(const excluded of ['LRMT-200','LRBT-300','LRBT-400'])assert(!clearing.includes(excluded));assert.equal(w.document.querySelector('#myClearing a').getAttribute('href'),'ausholzen.html?leitung=own');assert.equal(w.document.querySelector('.nt-overview-count').textContent,'1');assert.deepEqual(errors,[]);w.close();checked++;
