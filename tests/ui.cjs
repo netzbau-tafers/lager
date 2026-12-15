@@ -114,6 +114,14 @@ async function open(file,scenario){
  await traverse(()=>w.history.back());assert(byId('filterPanel').hidden);assert.equal(byId('viewTitle').textContent,'STMT-5');
  await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');
  assert(!byId('results').querySelector('.cl-admin-menu'));assert(!byId('results').querySelector('.cl-start'));assertReadOnlyClearing(w,user);assert.deepEqual(errors,[]);w.close();checked++;
+ // Editors can reset either status, including an entirely completed linked group.
+ const resetRecords={ausholzen_gemeinden:mobileRecords.ausholzen_gemeinden,ausholzen_leitungen_v2:{...mobileRecords.ausholzen_leitungen_v2,linkedA:{...mobileRecords.ausholzen_leitungen_v2.done,nummer:'Gruppe A',groupId:'test-group',groupName:'Testgruppe'},linkedB:{...mobileRecords.ausholzen_leitungen_v2.done,nummer:'Gruppe B',groupId:'test-group',groupName:'Testgruppe'}}};
+ ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'edit'},records:resetRecords,query:'?leitung=mine'}));
+ const resetButton=node=>[...node.querySelectorAll('.cl-admin-menu button')].filter(b=>b.textContent==='Status zurücksetzen'&&!b.disabled);
+ for(const id of ['mine','done'])assert.equal(resetButton(w.document.querySelector('[data-line-id="'+id+'"]')).length,1);
+ assert.equal(resetButton(w.document.querySelector('[data-line-id="open"]')).length,0);
+ const linkedGroup=w.document.querySelector('.cl-linked-group');assert.equal(resetButton(linkedGroup).length,1);assert.equal(linkedGroup.querySelectorAll('.cl-line-card .cl-admin-menu').length,0);
+ assert.deepEqual(errors,[]);w.close();checked++;
  const templateRights={...permissions,baustellen:'edit',materialvorlagen:'none'};
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:templateRights}));assert(!w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.notEqual(w.document.getElementById('vorlageModal').style.display,'block');assert(w.LagerAccess.write('baustellen'));assert.deepEqual(errors,[]);w.close();checked++;
  ({w,dom,errors}=await open('baustellen.html',{user,permissions:{...templateRights,materialvorlagen:'edit'}}));assert(w.LagerAccess.write('materialvorlagen'));w.eval('openVorlageModal()');assert.equal(w.document.getElementById('vorlageModal').style.display,'block');assert.deepEqual(errors,[]);w.close();checked++;

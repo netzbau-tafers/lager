@@ -39,8 +39,7 @@ function lineMenu(x,blocked,members,group=false){
  }
  if(group||members.length===1){
   const message=members.length===1?'Status auf offen zurücksetzen? Beginn und Ende werden entfernt.':
-   admin?'Status aller verknüpften Leitungen zurücksetzen? Beginn und Ende werden entfernt.':
-   'Alle verknüpften Leitungen mit Status „In Arbeit“ auf „Offen“ zurücksetzen? Erledigte Leitungen bleiben unverändert.';
+   'Status aller verknüpften Leitungen auf offen zurücksetzen? Beginn und Ende werden entfernt.';
   panel.append(action('Status zurücksetzen',()=>{if(confirm(message))transition(x,'offen');},undefined,blocked||members.every(y=>y.status==='offen')));
  }
  if(manageLine)panel.append(action('Löschen',()=>{if(confirm(lineLabel(x)+' endgültig löschen?'))operate(()=>{const batch=db.batch();batch.delete(lines.doc(x.id));batch.delete(originals.doc(x.id));return batch.commit();});},'cl-delete'));
@@ -415,7 +414,7 @@ function render(){
    const heading=el('div',undefined,'cl-line-heading');
    const title=el('h2'),number=el('span');highlight(number,lineLabel(x),query);if(adminView()||x.nummer)enableLineCopy(number,lineLabel(x));title.append(number);if(x.abschnitt){title.append(document.createTextNode(' · '));highlight(title,x.abschnitt,query);}heading.append(title);
    if(adminView()||x.nummer){const copy=button('',()=>void copyLineNumber(lineLabel(x)),'cl-icon-button cl-copy-button');copy.append(actionIcon('copy'));copy.setAttribute('aria-label',lineLabel(x)+' kopieren');copy.title='Bezeichnung kopieren';heading.append(copy);}
-   if(adminView()||(!linked&&writable()&&x.status==='inArbeit'))heading.append(lineMenu(x,blocked,members));
+   if(adminView()||(!linked&&writable()&&x.status!=='offen'))heading.append(lineMenu(x,blocked,members));
    card.append(heading);
    if(adminView()){const alias=el('p',undefined,'cl-meta');highlight(alias,publicLineLabel(x),query);if(x.nummer)enableLineCopy(alias,x.nummer);card.append(alias);}
    const status=el('div',undefined,'cl-status-row'),chip=el('span',labels[x.status],'cl-status-chip');chip.dataset.status=x.status;status.append(chip);
@@ -452,7 +451,7 @@ function render(){
      const groupTitle=el('h3','↔ '+(x.groupName||'Verknüpfte Leitungen'));
      groupTitle.style.overflowWrap='anywhere';
      groupHeading.append(groupTitle);
-     if(adminView()||(writable()&&active.length))groupHeading.append(lineMenu(x,blocked,members,true));
+     if(adminView()||(writable()&&members.some(y=>y.status!=='offen')))groupHeading.append(lineMenu(x,blocked,members,true));
      wrapper.append(groupHeading,el('p',done+' von '+members.length+' erledigt','cl-meta'));
      const bar=el('div',undefined,'cl-progress'),segment=el('span');segment.style.width=(done/members.length*100)+'%';bar.append(segment);wrapper.append(bar);
      const groupActions=el('div',undefined,'cl-actions cl-group-actions');
@@ -489,10 +488,10 @@ function transition(x,next){
   for(let i=0;i<current.length;i++){
    const d=current[i],patch={status:next,updatedAt:stamp()};
    if(d.status===next)continue;
-   if(d.status==='erledigt'&&(next==='inArbeit'||(next==='offen'&&!administrator)))continue;
+   if(d.status==='erledigt'&&next==='inArbeit')continue;
    if(next==='inArbeit'&&d.status==='offen')Object.assign(patch,{startedBy:uid,startedName:workerName,startedAt:stamp()});
    else if(next==='erledigt'&&d.status==='inArbeit'&&(administrator||d.startedBy===uid))Object.assign(patch,{finishedBy:uid,finishedName:workerName,finishedAt:stamp()});
-   else if(next==='offen'&&(administrator||d.status==='inArbeit'))Object.assign(patch,{startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null});
+   else if(next==='offen'&&(d.status==='inArbeit'||d.status==='erledigt'))Object.assign(patch,{startedBy:null,startedName:'',startedAt:null,finishedBy:null,finishedName:'',finishedAt:null});
    else throw Error('Statuswechsel nicht erlaubt.');
    tx.update(refs[i],patch);
   }
