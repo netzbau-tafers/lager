@@ -51,7 +51,7 @@
       info.append(text(p?'p':'h3',line.nummer||'Bezeichnung noch nicht hinterlegt'));
       info.append(text('p',names.get(line.gemeindeId)||'Gemeinde nicht hinterlegt'));
       if(p?.originalStation)info.append(text('p',p.originalStation));
-      info.append(text('p',line.stationsnummer||'Bezeichnung noch nicht hinterlegt'));
+      if(line.leitungstyp!=='LRMT')info.append(text('p',line.stationsnummer||'Bezeichnung noch nicht hinterlegt'));
       if(line.abschnitt)info.append(text('p','Abschnitt: '+line.abschnitt));
       if(line.bemerkung)info.append(text('p','Bemerkung: '+line.bemerkung));
       info.append(text('p','In Arbeit seit '+date(line.startedAt)),text('span','In Arbeit','overview-badge'));
@@ -95,4 +95,3 @@
     setNavigationVisibility(user);document.body.style.display='block';load();
   });
 })();
-
