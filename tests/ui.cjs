@@ -95,7 +95,7 @@ async function open(file,scenario){
  choices().find(b=>b.textContent.includes('STMT-5')).click();assert.equal(byId('search').value,'1234');assert(byId('results').querySelector('[data-line-id="a"]'));assert(!byId('results').querySelector('[data-line-id="c"]'));assert.equal(byId('results').querySelector('mark').textContent,'1234');
  await traverse(()=>byId('back').click());assert.equal(byId('search').value,'1234');search('baum');assert.equal(choices().length,1);assert(!byId('searchDirect').hidden);
  await traverse(()=>byId('back').click());assert.equal(byId('search').value,'baum');assert.equal(choices().length,1);byId('searchDirect').click();assert.equal(byId('viewTitle').textContent,'STMT-5');assert.equal(byId('results').querySelector('mark').textContent.toLowerCase(),'baum');
- byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(byId('results').querySelector('[data-line-id="c"]'));await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');await traverse(()=>w.history.back());assert.equal(byId('search').value,'');assert.equal(choices().length,2);
+ byId('searchClear').click();assert.equal(byId('search').value,'');assert(byId('searchStatus').hidden);assert(!byId('results').querySelector('[data-line-id="c"]'));await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');await traverse(()=>w.history.back());assert.equal(byId('search').value,'');assert.equal(choices().length,2);
  search('STMT-6');assert.equal(choices().length,1);byId('search').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',cancelable:true}));assert.equal(byId('viewTitle').textContent,'STMT-6');assert(byId('results').querySelector('[data-line-id="b"]'));assert.deepEqual(errors,[]);assertReadOnlyClearing(w,user);w.close();checked++;
  const mobileRecords={ausholzen_gemeinden:{town:{name:'Tafers'},other:{name:'Düdingen'}},ausholzen_leitungen_v2:{
   mine:{leitungstyp:'LRBT',nummer:'LRBT-999',gemeindeId:'town',stationKey:'STMT-5',stationsnummer:'STMT-5',status:'inArbeit',startedBy:'worker',abschnitt:'',bemerkung:'Eigene Arbeit'},
@@ -110,10 +110,23 @@ async function open(file,scenario){
  byId('resetFilters').click();assert.equal(byId('filter').value,'');assert.equal(byId('results').querySelectorAll('[data-line-id]').length,3);assert.equal(byId('results').querySelector('[data-line-id]').dataset.lineId,'mine');
  const completed=byId('results').querySelector('[data-line-id="done"]');assert(completed.querySelector('.cl-line-detail').hidden);completed.querySelector('.cl-expand').click();assert(!completed.querySelector('.cl-line-detail').hidden);
  completed.querySelector('.cl-expand').click();assert(completed.querySelector('.cl-line-detail').hidden);search('Erledigte Arbeit');assert(!byId('results').querySelector('[data-line-id="done"] .cl-line-detail').hidden);search('');
- byId('filterToggle').click();assert(!byId('filterPanel').hidden);byId('type').value='LRMT';byId('type').dispatchEvent(new w.Event('change'));assert.equal(byId('results').querySelectorAll('[data-line-id]').length,0);byId('resetFilters').click();assert.equal(byId('results').querySelectorAll('[data-line-id]').length,3);
+ byId('filterToggle').click();assert(!byId('filterPanel').hidden);assert(!byId('type'));byId('resetFilters').click();assert.equal(byId('results').querySelectorAll('[data-line-id]').length,3);
  await traverse(()=>w.history.back());assert(byId('filterPanel').hidden);assert.equal(byId('viewTitle').textContent,'STMT-5');
  await traverse(()=>w.history.back());assert.equal(byId('viewTitle').textContent,'Tafers');
  assert(!byId('results').querySelector('.cl-admin-menu'));assert(!byId('results').querySelector('.cl-start'));assertReadOnlyClearing(w,user);assert.deepEqual(errors,[]);w.close();checked++;
+ const msRecords={ausholzen_gemeinden:{town:{name:'Tafers'},'ms:test':{name:'Testdorf – Beispiel'}},
+  ausholzen_leitungen_v2:{mine:mobileRecords.ausholzen_leitungen_v2.mine,ms:{...mobileRecords.ausholzen_leitungen_v2.other,gemeindeId:'ms:test',nummer:'Leitung 01',stationsnummer:'Mittelspannung'}},
+  ausholzen_originale:{ms:{originalNummer:'LRMT-400',originalStation:''}}};
+ ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'view'},records:msRecords}));
+ assert.equal(choices().length,1);byId('msTab').click();assert.equal(choices().length,1);
+ assert.equal(byId('openCount').textContent,'1');assert(byId('msImport').hidden);
+ search('LRMT-400');assert.equal(choices().length,0);
+ search('Beispiel Testdorf');assert.equal(choices().length,1);choices()[0].click();
+ assert.equal(byId('viewTitle').textContent,'Testdorf – Beispiel');
+ assert(byId('results').textContent.includes('Leitung 01'));assert(!byId('results').textContent.includes('LRMT-400'));
+ await traverse(()=>byId('back').click());assert.equal(byId('viewTitle').textContent,'Ausholzen');
+ byId('nsTab').click();assert(choices()[0].textContent.includes('Tafers'));
+ assertReadOnlyClearing(w,user);assert.deepEqual(errors,[]);w.close();checked++;
  // Editors can reset either status, including an entirely completed linked group.
  const resetRecords={ausholzen_gemeinden:mobileRecords.ausholzen_gemeinden,ausholzen_leitungen_v2:{...mobileRecords.ausholzen_leitungen_v2,linkedA:{...mobileRecords.ausholzen_leitungen_v2.done,nummer:'Gruppe A',groupId:'test-group',groupName:'Testgruppe'},linkedB:{...mobileRecords.ausholzen_leitungen_v2.done,nummer:'Gruppe B',groupId:'test-group',groupName:'Testgruppe'}}};
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'edit'},records:resetRecords,query:'?leitung=mine'}));
@@ -131,4 +144,3 @@ async function open(file,scenario){
  for(const file of ['baustellen.html','archiv.html','logs.html','kabel-report.html','profil.html','home.html','hilfe.html','datenschutz.html','strommast-game.html']){({w,dom,errors}=await open(file,{user,permissions:allView}));assert.deepEqual(errors,[],file);if(['baustellen.html','archiv.html','logs.html','kabel-report.html','strommast-game.html'].includes(file))assert(w.document.getElementById('accessReadOnly'),file);w.close();checked++;}
  console.log('Passed '+checked+' DOM integration scenarios with mock Firebase.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
-
