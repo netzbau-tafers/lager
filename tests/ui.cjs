@@ -127,6 +127,23 @@ async function open(file,scenario){
  await traverse(()=>byId('back').click());assert.equal(byId('viewTitle').textContent,'Ausholzen');
  byId('nsTab').click();assert(choices()[0].textContent.includes('Tafers'));
  assertReadOnlyClearing(w,user);assert.deepEqual(errors,[]);w.close();checked++;
+ // Mittelspannung uses the whole section even when imported station keys differ.
+ const msLine=msRecords.ausholzen_leitungen_v2.ms;
+ const linkRecords={...msRecords,ausholzen_leitungen_v2:{
+  first:{...msLine,groupId:'pair'},
+  second:{...msLine,stationKey:'other-key',nummer:'Leitung 02',groupId:'pair'},
+  third:{...msLine,stationKey:'third-key',nummer:'Leitung 03'},
+  elsewhere:{...msLine,gemeindeId:'town',groupId:'pair'},
+  low:{...msLine,leitungstyp:'LRBT',groupId:'pair'}
+ }};
+ ({w,dom,errors}=await open('ausholzen.html',{user:mainAccount,records:linkRecords,query:'?leitung=first'}));
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ assert.equal(byId('results').querySelectorAll('.cl-linked-group .cl-line-card').length,2);
+ const firstCard=byId('results').querySelector('[data-line-id="first"]');
+ [...firstCard.querySelectorAll('button')].find(b=>b.textContent==='Leitungen verknüpfen').click();
+ assert.equal(byId('groupDialog').querySelectorAll('input[type=checkbox]').length,3);
+ assert.equal(byId('groupDialog').querySelectorAll('input:checked').length,2);
+ assertReadOnlyClearing(w,mainAccount);assert.deepEqual(errors,[]);w.close();checked++;
  // Editors can reset either status, including an entirely completed linked group.
  const resetRecords={ausholzen_gemeinden:mobileRecords.ausholzen_gemeinden,ausholzen_leitungen_v2:{...mobileRecords.ausholzen_leitungen_v2,linkedA:{...mobileRecords.ausholzen_leitungen_v2.done,nummer:'Gruppe A',groupId:'test-group',groupName:'Testgruppe'},linkedB:{...mobileRecords.ausholzen_leitungen_v2.done,nummer:'Gruppe B',groupId:'test-group',groupName:'Testgruppe'}}};
  ({w,dom,errors}=await open('ausholzen.html',{user,permissions:{...permissions,ausholzen:'edit'},records:resetRecords,query:'?leitung=mine'}));
