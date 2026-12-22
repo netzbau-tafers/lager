@@ -144,12 +144,15 @@ const stationLabel=station=>{
  return adminView()&&x.originalStation?[x.originalStation,stationText(x)].join(' · '):stationText(x);
 };
 const mergeItems=()=>{items=publicItems.map(x=>({...x,...(adminView()?privateItems.get(x.id)||{}:{})}));};
-const groupMembers=x=>x.groupId?items.filter(y=>y.groupId===x.groupId&&y.leitungstyp===x.leitungstyp&&y.gemeindeId===x.gemeindeId&&stationOf(y)===stationOf(x)):[x];
+// Bei Mittelspannung ist gemeindeId der Leitungsabschnitt. Die Stationskennung zählt nur bei Niederspannung.
+const sameGroupScope=(x,y)=>x.leitungstyp===y.leitungstyp&&x.gemeindeId===y.gemeindeId&&
+ (x.leitungstyp==='LRMT'||stationOf(x)===stationOf(y));
+const groupMembers=x=>x.groupId?items.filter(y=>y.groupId===x.groupId&&sameGroupScope(x,y)):[x];
 function editGroup(x){
  if(!adminView()||!online()||busy)return;
  const dialog=el('dialog'),form=el('form'),title=el('h2','Leitungen verknüpfen'),hint=el('p','Alle Nummern derselben physischen Leitung auswählen.','cl-meta');
  dialog.id='groupDialog';title.id='groupTitle';dialog.setAttribute('aria-labelledby',title.id);form.id='groupForm';
- const candidates=items.filter(y=>y.leitungstyp===x.leitungstyp&&y.gemeindeId===x.gemeindeId&&stationOf(y)===stationOf(x));
+ const candidates=items.filter(y=>sameGroupScope(x,y));
  const existing=groupMembers(x),checks=new Map();
  const groupName=el('input');groupName.maxLength=120;groupName.placeholder='Gruppenname (optional)';groupName.value=x.groupName||'';
  const header=el('header');header.append(title,hint);
@@ -177,7 +180,7 @@ function editGroup(x){
   for(const control of form.elements)control.disabled=true;
   const saved=await operate(()=>db.runTransaction(async tx=>{
    const refs=affected.map(y=>lines.doc(y.id)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
-   for(let i=0;i<affected.length;i++){const y=affected[i],d=snaps[i].data();if(!snaps[i].exists||d.gemeindeId!==y.gemeindeId||stationOf(d)!==stationOf(y)||(d.groupId||'')!==(y.groupId||'')||(d.groupName||'')!==(y.groupName||''))throw Error('Gruppe wurde inzwischen geändert. Bitte erneut öffnen.');}
+   for(let i=0;i<affected.length;i++){const y=affected[i],d=snaps[i].data();if(!snaps[i].exists||d.leitungstyp!==y.leitungstyp||d.gemeindeId!==y.gemeindeId||stationOf(d)!==stationOf(y)||(d.groupId||'')!==(y.groupId||'')||(d.groupName||'')!==(y.groupName||''))throw Error('Gruppe wurde inzwischen geändert. Bitte erneut öffnen.');}
    refs.forEach((ref,i)=>{const keep=chosen.some(y=>y.id===affected[i].id);tx.update(ref,{groupId:keep?id:'',groupName:keep?label:'',updatedAt:stamp()});});
   }));
   if(saved)dialog.close();else{error.textContent=$('feedback').textContent;for(const control of form.elements)control.disabled=false;for(const y of candidates)if(y.groupId&&y.groupId!==x.groupId)checks.get(y.id).disabled=true;refreshSelection();}
@@ -529,7 +532,7 @@ function transition(x,next){
   const refs=members.map(y=>lines.doc(y.id)),snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
   const current=snaps.map((snap,i)=>{
    const y=members[i],d=snap.data();
-   if(!snap.exists||d.status!==y.status||d.startedBy!==y.startedBy||d.gemeindeId!==y.gemeindeId||stationOf(d)!==stationOf(y)||(d.groupId||'')!==(y.groupId||''))throw Error('Status oder Gruppe wurde inzwischen geändert.');
+   if(!snap.exists||d.status!==y.status||d.startedBy!==y.startedBy||d.leitungstyp!==y.leitungstyp||d.gemeindeId!==y.gemeindeId||stationOf(d)!==stationOf(y)||(d.groupId||'')!==(y.groupId||''))throw Error('Status oder Gruppe wurde inzwischen geändert.');
    return d;
   });
   if(next==='inArbeit'&&current.some(d=>d.status==='inArbeit'&&!administrator&&d.startedBy!==uid))throw Error('Eine Leitung ist bereits einem anderen Mitarbeiter zugeordnet.');
@@ -661,7 +664,8 @@ function readValues(fields,gemeindeId){
 async function saveLine(line,values){
  const {originalNummer,originalStation,...pub}=values;
  const same=items.filter(y=>y.id!==line?.id&&y.leitungstyp===pub.leitungstyp&&y.gemeindeId===pub.gemeindeId&&(y.originalStation||'')===originalStation);
- const stationKey=same[0]?.stationKey||(line&&line.gemeindeId===pub.gemeindeId&&line.originalStation===originalStation?line.stationKey:db.collection('ausholzen_leitungen_v2').doc().id);
+ const keepSectionKey=pub.leitungstyp==='LRMT'&&line?.gemeindeId===pub.gemeindeId;
+ const stationKey=(keepSectionKey&&line.stationKey)||same[0]?.stationKey||(line&&line.gemeindeId===pub.gemeindeId&&line.originalStation===originalStation?line.stationKey:db.collection('ausholzen_leitungen_v2').doc().id);
  const rename=pub.leitungstyp==='LRMT'?[]:same.filter(y=>y.stationsnummer!==pub.stationsnummer);
  if(rename.length&&!confirm('Alternative Stationsbezeichnung für alle Leitungen dieser Station ändern?'))throw Error('Abgebrochen.');
  if(rename.length>400)throw Error('Zu viele Leitungen für eine gemeinsame Änderung.');
